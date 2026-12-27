@@ -1,6 +1,6 @@
-"""Fold the flat DXFs of the TTT bar and the close-grip handle and render them in 3D.
+"""Fold the flat DXFs of the TTT bar and the close-grip handle and render them in 3D with grips.
 Run: multifly_rack/.venv/bin/python render_folded_parts.py   (needs ezdxf, shapely, vtk, numpy)
-Units mm. The flat drawing is the bottom face (z = 0), the plate thickness goes up."""
+Units mm. The flat drawing is the bottom face (z = 0), the plate thickness goes up. Grips are plain cylinders the size of a Rogue H-5."""
 import math
 import os
 
@@ -13,6 +13,9 @@ from shapely.geometry import MultiPolygon, Point, Polygon, box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SLICES = 14  # facets per bend
+GRIP_L, GRIP_D = 127.0, 32.0  # Rogue H-5, 1/2-13 thread
+HEAD_AF, HEAD_H = 19.05, 8.0  # 1/2 in hex bolt head
+STEEL, GRIP, BOLT = (0.36, 0.53, 0.74), (0.80, 0.81, 0.83), (0.25, 0.26, 0.29)
 
 
 def load_flat(name):
@@ -112,6 +115,37 @@ class Part:
         return np.array(tris)
 
 
+def rod(start, axis, length, r, n=64, chamfer=0.0):
+    """closed cylinder (or hex prism with n=6) as triangles"""
+    axis = axis / np.linalg.norm(axis)
+    e1 = np.cross(axis, (0, 0, 1) if abs(axis[2]) < 0.9 else (0, 1, 0))
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(axis, e1)
+    prof = [(0, 0), (0, r - chamfer), (chamfer, r), (length - chamfer, r), (length, r - chamfer), (length, 0)]
+    if not chamfer:
+        prof = [(0, 0), (0, r), (length, r), (length, 0)]
+    ang = np.linspace(0, 2 * math.pi, n + 1)
+    q = lambda a, rad, w: start + a * axis + rad * (math.cos(w) * e1 + math.sin(w) * e2)
+    tris = []
+    for (a0, r0), (a1, r1) in zip(prof, prof[1:]):
+        for w0, w1 in zip(ang, ang[1:]):
+            p = q(a0, r0, w0), q(a0, r0, w1), q(a1, r1, w1), q(a1, r1, w0)
+            tris += [t for t in ([p[0], p[1], p[2]], [p[0], p[2], p[3]])
+                     if np.linalg.norm(np.cross(t[1] - t[0], t[2] - t[0])) > 1e-9]
+    return np.array(tris)
+
+
+def grips(part, holes, side=1):
+    """one grip and bolt per hole. side: +1 grips on the top face (z = t), -1 on the bottom face"""
+    out = []
+    for h in holes:
+        bottom, top = part.fold(h, 0.0), part.fold(h, part.t)
+        n = side * (top - bottom) / part.t
+        seat, back = (top, bottom) if side > 0 else (bottom, top)
+        out.append((seat, n, rod(seat, n, GRIP_L, GRIP_D / 2, chamfer=1.5), rod(back, -n, HEAD_H, HEAD_AF / math.sqrt(3), 6)))
+    return out
+
+
 def actor(tris, color):
     pts, cells = vtk.vtkPoints(), vtk.vtkCellArray()
     for tri in tris:
@@ -142,12 +176,13 @@ def actor(tris, color):
     return a
 
 
-def render(tris, out, title, hero, views, color):
+def render(bodies, out, title, hero, views, zoom=1.3):
     """big 3/4 view on the left, three straight-on views on the right"""
     w = vtk.vtkRenderWindow()
     w.SetOffScreenRendering(1)
     w.SetMultiSamples(8)
     w.SetSize(1600, 960)
+    tris = np.concatenate([b for b, _ in bodies])
     ctr = (tris.reshape(-1, 3).min(0) + tris.reshape(-1, 3).max(0)) / 2
     panes = [((0, 0, 0.68, 1), title, hero, (0, 0, 1), False, 30)]
     for i, (name, d, up) in enumerate(views):
@@ -156,7 +191,8 @@ def render(tris, out, title, hero, views, color):
         r = vtk.vtkRenderer()
         r.SetViewport(*vp)
         r.SetBackground(*((0.93, 0.93, 0.94) if not ortho else (0.97, 0.97, 0.98)))
-        r.AddActor(actor(tris, color))
+        for body, color in bodies:
+            r.AddActor(actor(body, color))
         tx = vtk.vtkTextActor()
         tx.SetInput(name)
         tx.GetTextProperty().SetFontSize(size)
@@ -183,7 +219,7 @@ def render(tris, out, title, hero, views, color):
             r.AddLight(hl)
         w.AddRenderer(r)
         r.ResetCamera()
-        cam.Zoom(1.3 if not ortho else 1.15)
+        cam.Zoom(zoom if not ortho else 1.15)
         r.ResetCameraClippingRange()
     w.Render()
     g = vtk.vtkWindowToImageFilter()
@@ -218,9 +254,19 @@ def close_grip(dxf="close_grip_v2/close_grip_cable_attachment_flat_3-16_v5.dxf",
     return Part(dxf, t, [stem, right, left])
 
 
+TTT_HOLES = [(249.03, 18.08), (19.79, 18.08)]
+CLOSE_HOLES = [(77.145, 33.684), (-77.145, 33.684)]
+
+
+def assembly(part, holes):
+    bodies = [(part.mesh(), STEEL)]
+    for _, _, grip, bolt in grips(part, holes):
+        bodies += [(grip, GRIP), (bolt, BOLT)]
+    return bodies
+
+
 if __name__ == "__main__":
-    steel = (0.36, 0.53, 0.74)
-    render(ttt_bar().mesh(), "ttt_simulator_bar/render_3d.png", "TTT simulator bar",
-           (0.75, -1.5, 0.75), [("Front", (0, -1, 0), (0, 0, 1)), ("Side", (1, 0, 0), (0, 0, 1)), ("Top", (0, 0, 1), (0, 1, 0))], steel)
-    render(close_grip().mesh(), "close_grip_v2/render_3d.png", "Close-grip cable attachment v5",
-           (0.8, -1.3, 1.0), [("Front", (0, 0, 1), (0, 1, 0)), ("Side", (1, 0, 0), (0, 0, 1)), ("End", (0, -1, 0), (0, 0, 1))], steel)
+    render(assembly(ttt_bar(), TTT_HOLES), "ttt_simulator_bar/render_3d.png", "TTT simulator bar",
+           (0.45, -1.5, 0.7), [("Front", (0, -1, 0), (0, 0, 1)), ("Side", (1, 0, 0), (0, 0, 1)), ("Top", (0, 0, 1), (0, 1, 0))], zoom=1.2)
+    render(assembly(close_grip(), CLOSE_HOLES), "close_grip_v2/render_3d.png", "Close-grip cable attachment v5",
+           (0.8, -1.3, 1.0), [("Front", (0, 0, 1), (0, 1, 0)), ("Side", (1, 0, 0), (0, 0, 1)), ("End", (0, -1, 0), (0, 0, 1))])

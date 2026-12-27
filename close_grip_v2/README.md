@@ -10,10 +10,14 @@ In the flat drawing, blue is v5, white is the original outline and red marks the
 
 The arms bend down 35 degrees. The stem bends up 45 degrees and then back flat. The 3D render is folded from the v5 cut file by [`render_folded_parts.py`](../render_folded_parts.py), using the bend angles of the original part.
 
+## Grips
+
+Two Rogue H-5 handles (127 x 32 mm) bolt through the 1/2 in holes in the arms, on the side the stem bends toward. On the other side their tips would collide.
+
 ## Files
 
 - `close_grip_cable_attachment_flat_3-16_v5.dxf`: v5 flat pattern
 - `close_grip_cable_attachment_flat_3-16_v5b_longtab.dxf`: long-tab variant
 - `build_v2.py`: rebuilds the pattern from [`close_grip_cable_attachment_flat.dxf`](../close_grip_cable_attachment_flat.dxf)
 
-See the [Underhead Row Handle](../underhead_row_handle/) for a 3D view of this handle style with grips on.
+See the [Underhead Row Handle](../underhead_row_handle/) for more views of this handle style.

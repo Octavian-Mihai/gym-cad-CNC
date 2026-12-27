@@ -11,6 +11,10 @@ A one-piece triceps bar for a TTT-style movement, cut flat from **1/4 in hot-rol
 
 ![Flat pattern](laseo_ttt_bar_flat_preview.png)
 
+## Grips
+
+The render shows two 127 x 32 mm grips (Rogue H-5 size) bolted to the outside of the legs through the 1/2 in holes. On the inside they would hit each other. Grip choice and position are my assumption; the cut file only fixes the holes.
+
 ## Files
 
 - `laseo_ttt_bar_flat_x1.dxf`: flat cut file, order 1
