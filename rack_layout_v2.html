@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rack layout editor</title>
+<meta name="claude:search" content="Editable 3D layout tool for a modular home gym squat rack. Click a part to select it, change its position, length and height, add or delete uprights, crossmembers and blocks, and rotate the model in 3D. Dark interface with a parts list sidebar and a layout JSON box; also known as a power rack configurator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#14161a;color:#e8e8e8;font-family:system-ui,sans-serif;font-size:13px}
+  #app{display:flex;height:100%}
+  #side{width:320px;flex:none;overflow-y:auto;background:#1a1d23;border-right:1px solid #2c313a;padding:10px}
+  #main{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  canvas:active{cursor:grabbing}
+  h1{font-size:15px;margin:0 0 6px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#8d94a0;margin:14px 0 6px}
+  button{background:#262a31;color:#e8e8e8;border:1px solid #3a3f48;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12.5px}
+  button:hover{background:#323843}
+  button.danger{border-color:#7a3a3a}
+  .row{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+  #list{max-height:34vh;overflow-y:auto;border:1px solid #2c313a;border-radius:6px}
+  .it{display:flex;align-items:center;gap:7px;padding:5px 8px;cursor:pointer;border-bottom:1px solid #23272e}
+  .it:last-child{border:0}
+  .it:hover{background:#222731}
+  .it.sel{background:#2b3547}
+  .it i{width:11px;height:11px;border-radius:2px;flex:none}
+  .it span.k{margin-left:auto;color:#7d8490;font-size:11px}
+  .f{display:grid;grid-template-columns:1fr 100px;gap:5px;align-items:center;margin:4px 0}
+  input[type=number],input[type=text]{width:100%;background:#12141a;color:#e8e8e8;border:1px solid #363b45;border-radius:5px;padding:4px 6px;font-size:13px}
+  input[type=color]{width:100%;height:26px;border:1px solid #363b45;background:#12141a;border-radius:5px;padding:0}
+  textarea{width:100%;height:150px;background:#12141a;color:#cfd3da;border:1px solid #363b45;border-radius:6px;font:11px ui-monospace,monospace;padding:6px}
+  #stats{background:#12141a;border:1px solid #2c313a;border-radius:6px;padding:6px 8px;line-height:1.6}
+  #stats b{color:#fff}
+  #topbar{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
+  #hint{position:absolute;left:10px;bottom:8px;color:#8d94a0;font-size:12px;pointer-events:none}
+  @media (max-width:760px){
+    #app{flex-direction:column-reverse}
+    #side{width:100%;height:48%;border-right:0;border-top:1px solid #2c313a}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>Rack layout editor</h1>
+    <div id="stats"></div>
+    <h2>Parts</h2>
+    <div id="list"></div>
+    <div class="row">
+      <button id="addU">+ Upright</button>
+      <button id="addC">+ Crossmember</button>
+      <button id="addB">+ Block</button>
+    </div>
+    <h2>Selected part</h2>
+    <div id="form"><span style="color:#8d94a0">Click a part in the list or in the 3D view.</span></div>
+    <div class="row" id="actions" style="display:none">
+      <button id="dup">Duplicate</button>
+      <button id="del" class="danger">Delete</button>
+    </div>
+    <h2>Presets</h2>
+    <div class="row"><select id="preset" style="flex:1;background:#12141a;color:#e8e8e8;border:1px solid #363b45;border-radius:5px;padding:5px"></select><button id="loadPreset">Load</button></div>
+    <h2>Layout data</h2>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="apply">Apply edited data</button>
+      <button id="copy">Copy</button>
+      <button id="reset" class="danger">Reset to current setup</button>
+    </div>
+    <div style="color:#8d94a0;margin-top:6px;line-height:1.5">
+      Axes (inches): <b>X</b> = left/right, <b>Y</b> = depth (0 = back, grows toward the front), <b>Z</b> = height. "Mirror" makes a left+right pair. Posts and crossmembers are 3"×3".
+    </div>
+  </aside>
+  <div id="main">
+    <canvas id="c"></canvas>
+    <div id="topbar">
+      <button data-v="iso">Iso</button>
+      <button data-v="side">Side</button>
+      <button data-v="front">Front</button>
+      <button data-v="top">Top</button>
+      <button id="lbl">Labels: on</button>
+    </div>
+    <div id="hint">Drag = rotate · wheel = zoom · right-drag / shift-drag = pan · click = select</div>
+  </div>
+</div>
+<script>
+const P = 1.5;
+const KEY = 'rackLayoutEditorV3';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+
+// ---------- data ----------
+const HORN = (z)=>({name:'Plate horn '+z+'" (outside)',kind:'block',color:'#6b7280',mirror:true,x0:23.5,x1:32.5,y0:57.8,y1:60.2,z0:z,z1:z+2.4});
+const LAT = {name:'Lat tower',kind:'block',color:'#9b6bff',mirror:false,x0:-14,x1:14,y0:-15.5,y1:-1.5,z0:0,z1:92,alpha:0.85};
+const bar = (name,y0,y1)=>({name,kind:'block',color:'#f0f0f0',mirror:false,x0:-22,x1:22,y0,y1,z0:80,z1:83});
+// your current setup
+function defaults(){
+  return [
+    {name:'Row 1 upright 80" (lat)',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:0,h:80},
+    {name:'Row 2 upright 80" (pull-up)',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:39,h:80},
+    {name:'Plate row upright 72"',kind:'upright',color:'#ff9f43',mirror:true,x:22,y:59,h:72},
+    {name:'36" crossmember bay 1 floor',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:1.5,len:36,z:2},
+    {name:'36" crossmember bay 1 top',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:1.5,len:36,z:77},
+    {name:'36" crossmember front (pull-up)',kind:'cross',color:'#ef5b5b',mirror:true,x:22,y0:40.5,len:36,z:77},
+    {name:'17" crossmember',kind:'cross',color:'#f1d04a',mirror:true,x:22,y0:40.5,len:17,z:69},
+    bar('Pull-up bar (row 2)',40,42), bar('Pull-up bar (over plates)',60,62), bar('Pull-up bar (front end)',72.5,75.5),
+    HORN(30),HORN(46),HORN(62), {...LAT}
+  ];
+}
+// Option B: no separate plate row. Horns go on the outside of row 1 (back), bar is always racked on row 2 (front) J-cups.
+// Pull-up bars stay on the front overhead 36" pair. The 72" uprights and the 17" pair become spares.
+const HORN1 = (z)=>({name:'Plate horn '+z+'" on row 1 (outside)',kind:'block',color:'#6b7280',mirror:true,x0:23.5,x1:32.5,y0:-1.2,y1:1.2,z0:z,z1:z+2.4});
+function optB(){
+  return [
+    {name:'Row 1 upright 80" (lat)',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:0,h:80},
+    {name:'Row 2 upright 80" (pull-up)',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:39,h:80},
+    {name:'36" crossmember bay 1 floor',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:1.5,len:36,z:2},
+    {name:'36" crossmember bay 1 top',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:1.5,len:36,z:77},
+    {name:'36" crossmember front (pull-up)',kind:'cross',color:'#ef5b5b',mirror:true,x:22,y0:40.5,len:36,z:77},
+    bar('Pull-up bar (row 2)',40,42), bar('Pull-up bar (middle)',58,60), bar('Pull-up bar (front end)',72.5,75.5),
+    HORN1(30),HORN1(46),HORN1(62), {...LAT}
+  ];
+}
+// Variant: plate uprights on the SIDE, held out by 36" crossmembers (enough room to load the bar).
+// 17" pair becomes the pull-up cantilever on the front.
+function optSide(){
+  const W=61, out=[
+    {name:'Row 1 upright 80" (lat)',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:0,h:80},
+    {name:'Row 2 upright 80"',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:39,h:80},
+    {name:'Side upright 72" (back)',kind:'upright',color:'#ff9f43',mirror:false,x:W,y:0,h:72},
+    {name:'Side upright 72" (front)',kind:'upright',color:'#ff9f43',mirror:false,x:W,y:39,h:72},
+    {name:'36" crossmember bay 1 floor',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:1.5,len:36,z:2},
+    {name:'36" crossmember bay 1 top',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:1.5,len:36,z:77},
+    {name:'36" crossmember to side (back)',kind:'block',color:'#4cc38a',mirror:false,x0:23.5,x1:59.5,y0:-1.5,y1:1.5,z0:66,z1:69},
+    {name:'36" crossmember to side (front)',kind:'block',color:'#4cc38a',mirror:false,x0:23.5,x1:59.5,y0:37.5,y1:40.5,z0:66,z1:69},
+    {name:'17" crossmember front (pull-up)',kind:'cross',color:'#f1d04a',mirror:true,x:22,y0:40.5,len:17,z:77},
+    bar('Pull-up bar (row 2)',40,42), bar('Pull-up bar (front end)',54.5,57.5),
+    {...LAT}
+  ];
+  for(const y of [0,39]) for(const z of [30,46,62])
+    out.push({name:`Plate horn ${z}" side ${y?'front':'back'}`,kind:'block',color:'#6b7280',mirror:false,x0:W+1.5,x1:W+10.5,y0:y-1.2,y1:y+1.2,z0:z,z1:z+2.4});
+  return out;
+}
+// Variant: 17" bay right after the lat tower, 72" row second, squat/bench bay in front.
+// Plates on the outside of row 1 (no bar is racked there any more).
+function opt17Back(){
+  return [
+    {name:'Row 1 upright 80" (lat)',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:0,h:80},
+    {name:'Middle upright 72"',kind:'upright',color:'#ff9f43',mirror:true,x:22,y:20,h:72},
+    {name:'Front upright 80" (pull-up)',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:59,h:80},
+    {name:'17" crossmember (behind lat)',kind:'cross',color:'#f1d04a',mirror:true,x:22,y0:1.5,len:17,z:69},
+    {name:'36" crossmember squat bay floor',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:21.5,len:36,z:2},
+    {name:'36" crossmember squat bay top',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:21.5,len:36,z:66},
+    {name:'36" crossmember front (pull-up)',kind:'cross',color:'#ef5b5b',mirror:true,x:22,y0:60.5,len:36,z:77},
+    bar('Pull-up bar (row 3)',60,62), bar('Pull-up bar (middle)',78,80), bar('Pull-up bar (front end)',92.5,95.5),
+    HORN1(30),HORN1(46),HORN1(62), {...LAT}
+  ];
+}
+const PRESETS = {
+  current:{label:'Current setup',build:defaults},
+  side:{label:'Plate uprights on the side',build:optSide},
+  back17:{label:'17" right after the lat tower',build:opt17Back}
+};
+let parts, sel = -1;
+try { parts = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+if(!Array.isArray(parts) || !parts.length) parts = defaults();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(parts)); }catch(e){} }
+
+const FIELDS = {
+  upright:[['x','Half-width X (centre line)'],['y','Y position (centre)'],['h','Height']],
+  cross:  [['x','Half-width X (centre line)'],['y0','Y start'],['len','Length'],['z','Z (bottom edge)']],
+  block:  [['x0','X from'],['x1','X to'],['y0','Y from'],['y1','Y to'],['z0','Z from'],['z1','Z to']]
+};
+function mir(b){ return {...b, x0:-b.x1, x1:-b.x0}; }
+function partBoxes(p){
+  let b;
+  if(p.kind==='upright') b = {x0:p.x-P,x1:p.x+P,y0:p.y-P,y1:p.y+P,z0:0,z1:p.h};
+  else if(p.kind==='cross') b = {x0:p.x-P,x1:p.x+P,y0:p.y0,y1:p.y0+p.len,z0:p.z,z1:p.z+3};
+  else b = {x0:Math.min(p.x0,p.x1),x1:Math.max(p.x0,p.x1),y0:Math.min(p.y0,p.y1),y1:Math.max(p.y0,p.y1),z0:Math.min(p.z0,p.z1),z1:Math.max(p.z0,p.z1)};
+  return p.mirror ? [b, mir(b)] : [b];
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function renderList(){
+  $('list').innerHTML = parts.map((p,i)=>`<div class="it ${i===sel?'sel':''}" data-i="${i}"><i style="background:${p.color}"></i>${esc(p.name)}<span class="k">${p.kind}${p.mirror?' ×2':''}</span></div>`).join('');
+  $('list').querySelectorAll('.it').forEach(e=>e.onclick=()=>select(+e.dataset.i));
+}
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderForm(){
+  const p = parts[sel];
+  $('actions').style.display = p ? 'flex' : 'none';
+  if(!p){ $('form').innerHTML='<span style="color:#8d94a0">Click a part in the list or in the 3D view.</span>'; return; }
+  let h = `<div class="f"><label>Name</label><input type="text" data-k="name" value="${esc(p.name)}"></div>
+           <div class="f"><label>Colour</label><input type="color" data-k="color" value="${p.color}"></div>
+           <div class="f"><label>Mirror (left + right pair)</label><input type="checkbox" data-k="mirror" ${p.mirror?'checked':''}></div>`;
+  for(const [k,l] of FIELDS[p.kind]) h += `<div class="f"><label>${l}</label><input type="number" step="0.5" data-k="${k}" value="${p[k]}"></div>`;
+  $('form').innerHTML = h;
+  $('form').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{
+    const k=inp.dataset.k;
+    if(inp.type==='checkbox') p[k]=inp.checked;
+    else if(inp.type==='number'){ const v=parseFloat(inp.value); if(isNaN(v)) return; p[k]=v; }
+    else p[k]=inp.value;
+    if(k==='name'||k==='color'||k==='mirror') renderList();
+    changed(false);
+  });
+}
+function select(i){ sel=i; renderList(); renderForm(); draw(); }
+function changed(rebuild=true){ save(); updateStats(); $('json').value = JSON.stringify(parts,null,1); if(rebuild){renderList();renderForm();} draw(); }
+function updateStats(){
+  let a=1e9,b=-1e9,c=1e9,d=-1e9,e=0,wx0=1e9,wx1=-1e9;
+  for(const p of parts) for(const x of partBoxes(p)){
+    if(p.kind==='upright'){ a=Math.min(a,x.y0); b=Math.max(b,x.y1); wx0=Math.min(wx0,x.x0); wx1=Math.max(wx1,x.x1); }
+    if(p.kind!=='block'){ c=Math.min(c,x.y0); d=Math.max(d,x.y1); e=Math.max(e,x.z1); }
+  }
+  const n = k => parts.filter(p=>p.kind===k).reduce((s,p)=>s+(p.mirror?2:1),0);
+  $('stats').innerHTML = `Floor footprint (posts only): <b>${(b-a).toFixed(1)}" deep × ${(wx1-wx0).toFixed(1)}" wide</b><br>Overhead reach (crossmembers): <b>${(d-c).toFixed(1)}"</b><br>Tallest part: <b>${e}"</b> · ${n('upright')} uprights · ${n('cross')} crossmembers`;
+}
+$('addU').onclick=()=>{parts.push({name:'New upright',kind:'upright',color:'#4a8cff',mirror:true,x:22,y:20,h:80});sel=parts.length-1;changed();};
+$('addC').onclick=()=>{parts.push({name:'New crossmember',kind:'cross',color:'#4cc38a',mirror:true,x:22,y0:0,len:36,z:40});sel=parts.length-1;changed();};
+$('addB').onclick=()=>{parts.push({name:'New block',kind:'block',color:'#aaaaaa',mirror:false,x0:-5,x1:5,y0:20,y1:30,z0:0,z1:10});sel=parts.length-1;changed();};
+$('dup').onclick=()=>{ if(sel<0)return; const c=JSON.parse(JSON.stringify(parts[sel])); c.name+=' copy'; parts.splice(sel+1,0,c); sel++; changed(); };
+$('del').onclick=()=>{ if(sel<0)return; parts.splice(sel,1); sel=-1; changed(); };
+$('reset').onclick=()=>{ parts=defaults(); sel=-1; changed(); };
+$('preset').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+$('loadPreset').onclick=()=>{ parts=PRESETS[$('preset').value].build(); sel=-1; changed(); };
+$('apply').onclick=()=>{ try{ const v=JSON.parse($('json').value); if(!Array.isArray(v)) throw 0; parts=v; sel=-1; changed(); }catch(e){ $('json').style.borderColor='#c33'; setTimeout(()=>$('json').style.borderColor='',1500); } };
+$('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('json').value); $('copy').textContent='Copied'; }catch(e){ $('json').select(); $('copy').textContent='Select + copy'; } setTimeout(()=>$('copy').textContent='Copy',1500); };
+
+// ---------- 3D ----------
+let labelsOn = true;
+let az=-0.75, el=0.45, dist=330, tgt=[0,36,40];
+const views={iso:[-0.75,0.45,330],side:[-Math.PI/2,0.02,360],front:[Math.PI,0.02,360],top:[-Math.PI/2,1.5,330]};
+document.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{[az,el,dist]=views[b.dataset.v];tgt=[0,36,40];draw();});
+$('lbl').onclick=e=>{labelsOn=!labelsOn;e.target.textContent='Labels: '+(labelsOn?'on':'off');draw();};
+
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+let cp,R,U,F,W,H,dpr=1,lastFaces=[];
+function setupCam(){
+  cp=[tgt[0]+dist*Math.cos(el)*Math.cos(az),tgt[1]+dist*Math.cos(el)*Math.sin(az),tgt[2]+dist*Math.sin(el)];
+  F=norm(sub(tgt,cp));R=norm(cross(F,[0,0,1]));U=cross(R,F);
+}
+function proj(p){const d=sub(p,cp),zc=dot(d,F),f=Math.min(W,H)*1.35;return[W/2+f*dot(d,R)/zc,H/2-f*dot(d,U)/zc,zc];}
+function boxFaces(b){const{x0,x1,y0,y1,z0,z1}=b;return[
+  {n:[1,0,0],v:[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]]},
+  {n:[-1,0,0],v:[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]},
+  {n:[0,1,0],v:[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]]},
+  {n:[0,-1,0],v:[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]},
+  {n:[0,0,1],v:[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]},
+  {n:[0,0,-1],v:[[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]]}];}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const r=(n>>16)&255,g=(n>>8)&255,b=n&255;return`rgb(${Math.min(255,r*k)|0},${Math.min(255,g*k)|0},${Math.min(255,b*k)|0})`;}
+const L=norm([0.4,-0.5,0.9]);
+function draw(){
+  dpr=devicePixelRatio||1;
+  W=cv.width=cv.clientWidth*dpr;H=cv.height=cv.clientHeight*dpr;
+  ctx.clearRect(0,0,W,H);setupCam();
+  const FL={x0:-60,x1:60,y0:-34,y1:110};
+  const fc=[[FL.x0,FL.y0,0],[FL.x1,FL.y0,0],[FL.x1,FL.y1,0],[FL.x0,FL.y1,0]].map(proj);
+  ctx.beginPath();fc.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle='#1d2027';ctx.fill();
+  ctx.strokeStyle='#2c313a';ctx.lineWidth=dpr;
+  for(let x=FL.x0;x<=FL.x1;x+=12){const a=proj([x,FL.y0,0]),b=proj([x,FL.y1,0]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+  for(let y=FL.y0;y<=FL.y1;y+=12){const a=proj([FL.x0,y,0]),b=proj([FL.x1,y,0]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+  const out=[];
+  parts.forEach((p,pi)=>{for(const b of partBoxes(p))for(const f of boxFaces(b)){
+    const c=f.v.reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4,s[2]+q[2]/4],[0,0,0]);
+    if(dot(sub(c,cp),f.n)>=0)continue;
+    out.push({pv:f.v.map(proj),z:dot(sub(c,cp),F),k:0.5+0.5*Math.max(0,dot(f.n,L)),p,pi});}});
+  out.sort((a,b)=>b.z-a.z);lastFaces=out;
+  for(const o of out){
+    const s=o.pi===sel;
+    ctx.beginPath();o.pv.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();
+    ctx.globalAlpha=o.p.alpha||1;ctx.fillStyle=shade(o.p.color,o.k*(s?1.5:1.15));ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=s?'#ffe14d':'rgba(0,0,0,.55)';ctx.lineWidth=(s?2:0.8)*dpr;ctx.stroke();
+  }
+  if(labelsOn){
+    ctx.font=`${11.5*dpr}px system-ui`;ctx.textBaseline='middle';ctx.textAlign='center';
+    parts.forEach((p,i)=>{
+      const b=partBoxes(p)[p.mirror?1:0];
+      const q=proj([(b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1+3]);
+      const w=ctx.measureText(p.name).width+10*dpr;
+      ctx.fillStyle=i===sel?'rgba(70,60,10,.92)':'rgba(10,12,16,.82)';ctx.fillRect(q[0]-w/2,q[1]-9*dpr,w,18*dpr);
+      ctx.fillStyle='#fff';ctx.fillText(p.name,q[0],q[1]);
+    });
+  }
+}
+// interaction
+let drag=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pan:e.button===2||e.shiftKey};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointerup',e=>{
+  if(drag&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4&&!drag.pan){
+    const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*dpr,py=(e.clientY-r.top)*dpr;
+    let hit=-1;
+    for(let i=lastFaces.length-1;i>=0;i--){ if(inPoly(lastFaces[i].pv,px,py)){hit=lastFaces[i].pi;break;} }
+    select(hit);
+  }
+  drag=null;
+});
+function inPoly(pv,x,y){let c=false;for(let i=0,j=pv.length-1;i<pv.length;j=i++){const a=pv[i],b=pv[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+cv.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.pan){const s=dist/500;tgt=[tgt[0]-R[0]*dx*s+U[0]*dy*s,tgt[1]-R[1]*dx*s+U[1]*dy*s,tgt[2]-R[2]*dx*s+U[2]*dy*s];}
+  else{az-=dx*0.007;el=Math.max(0.02,Math.min(1.55,el+dy*0.007));}
+  draw();
+});
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(120,Math.min(900,dist*(1+e.deltaY*0.001)));draw();},{passive:false});
+addEventListener('resize',draw);
+new ResizeObserver(draw).observe(cv);
+
+renderList();renderForm();changed(false);
+</script>
+</body>
+</html>

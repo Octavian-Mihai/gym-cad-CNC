@@ -1,0 +1,15 @@
+# Close-Grip Cable Attachment (v5)
+
+![v5 compared with the original](close_grip_v5_vs_original.png)
+
+A close-grip cable handle cut from one piece of **3/16 in hot-rolled steel**: a centre stem for the carabiner and two angled arms for the grips. v5 reworks the original flat pattern so the bends are properly supported on Laseo's press brake (25.4 mm minimum flange, 40 mm die).
+
+In the picture, blue is v5, white is the original outline and red marks the bends. Only the notch corners between stem and arms changed, from a 10 mm to a 1.5 mm radius.
+
+## Files
+
+- `close_grip_cable_attachment_flat_3-16_v5.dxf`: v5 flat pattern
+- `close_grip_cable_attachment_flat_3-16_v5b_longtab.dxf`: long-tab variant
+- `build_v2.py`: rebuilds the pattern from [`close_grip_cable_attachment_flat.dxf`](../close_grip_cable_attachment_flat.dxf)
+
+See the [Underhead Row Handle](../underhead_row_handle/) for a 3D view of this handle style with grips on.

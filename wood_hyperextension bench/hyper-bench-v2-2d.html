@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fold-flat 2x4 Hyperextension Bench v2</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#222}
+h1{margin-bottom:0}h2{margin-top:32px;border-bottom:2px solid #ddd;padding-bottom:4px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #ccc;padding:4px 10px;text-align:left}th{background:#f3f3f3}
+.btns button{font:inherit;padding:6px 14px;margin-right:6px;cursor:pointer;border:1px solid #888;background:#fff;border-radius:4px}
+.btns button.on{background:#222;color:#fff}
+canvas{width:100%;height:560px;background:#f4f4f2;border:1px solid #ddd;cursor:grab;touch-action:none;display:block;margin-top:8px}
+.note{background:#fff7e0;border-left:4px solid #e0a800;padding:8px 12px;margin:12px 0}
+label{margin-left:10px}
+</style></head><body>
+<h1>Fold-flat 2x4 Hyperextension Bench &mdash; v2</h1>
+<p>Settings: <b>flat (stored)</b>, <b>45&deg;</b>, <b>60&deg;</b>. The prop now hangs <i>under</i> the ramp and pins into holes in the floor rail, so nothing sticks up through the pads. Dimensions in inches, true 96&Prime; 2x4s.</p>
+
+<div class="btns" id="btns"></div>
+<canvas id="cv"></canvas>
+<p id="info"></p>
+<p style="color:#666;margin-top:0">Drag to rotate, wheel to zoom.
+<label><input type="checkbox" id="hw" checked> bolts</label>
+<label><input type="checkbox" id="pads" checked> pads</label>
+<label><input type="checkbox" id="lb" checked> labels</label></p>
+
+<h2>What changed</h2>
+<p>v1 had holes in the prop with the prop's top end poking above the ramp. In v2 the <b>prop U is hinged permanently to the ramp R</b> (5/8&Prime; &times; 6&Prime; bolt at C, 36&Prime; from the pivot, with a 1&frac12;&Prime; spacer block on R's outer face). The <b>holes are in the base rail B</b>; the prop's free end bolts into one of them. The prop's top end is rounded to the ramp's depth, so it never rises above R.</p>
+<p>Layers from the centre outward: R | B | U. Pivot P0 joins R and B at the rear.</p>
+
+<h2>Holes</h2>
+<table><tr><th>Part</th><th>Holes (along centreline, 1&frac34;&Prime; from edge)</th></tr>
+<tr><td>B base rail, 54&Prime;</td><td>P0 at 2&Prime; from rear end &middot; flat/stow at 6&Prime; &middot; 60&deg; at 27.1&Prime; &middot; 45&deg; at 46.8&Prime;</td></tr>
+<tr><td>R ramp rail, 54&Prime;</td><td>P0 at 2&frac12;&Prime; from rear end &middot; prop pivot C at 38&frac12;&Prime; from rear end (36&Prime; from P0)</td></tr>
+<tr><td>U prop, 36&Prime;</td><td>C at 2&Prime; from top end &middot; foot hole 32&Prime; below C (2&Prime; from bottom end). Round both ends.</td></tr></table>
+
+<h2>Cut list (6 &times; 8-ft 2x4, #2 or better)</h2>
+<table><tr><th>Qty</th><th>Part</th><th>Length</th></tr>
+<tr><td>2</td><td>R ramp rail</td><td>54&Prime;</td></tr>
+<tr><td>2</td><td>B base rail</td><td>54&Prime;</td></tr>
+<tr><td>2</td><td>U prop</td><td>36&Prime;</td></tr>
+<tr><td>2</td><td>Feet, flat under B ends</td><td>30&Prime;</td></tr>
+<tr><td>5</td><td>Crossbars (2 hip pad, 2 foot carriage, 1 calf pad)</td><td>22&Prime;</td></tr>
+<tr><td>2</td><td>Calf uprights</td><td>16&Prime;</td></tr>
+<tr><td>2</td><td>Spacer blocks (screw+glue to R)</td><td>3&frac12;&Prime;</td></tr></table>
+<p>Plus ~2'&times;4' of 3/4&Prime; plywood, foam, vinyl, 5/8&Prime; bolts (P0 and foot hole 4&Prime;, C and crossbars 6&Prime;), nylon-lock nuts, 2&Prime; fender washers.</p>
+
+<h2>Use and fold</h2>
+<ol><li><b>45&deg; / 60&deg;:</b> lift R to the angle, swing the prop down, bolt its foot through the matching hole in B.</li>
+<li><b>Flat:</b> pull the foot bolt, lower R onto the floor; the prop lies along B and bolts at the 6&Prime; hole. Pads stay on.</li></ol>
+
+<div class="note">Calf-upright and foot-board joints are still schematic. Not engineer-checked: load-test gradually and inspect holes and bolts before use. Pad stack is taller than v1 (crossbars added), so the hip pad rides ~1&frac12;&Prime; higher than the earlier numbers.</div>
+
+<script>
+const H0=3.25,S=36,L=32;
+const FOOT={0:6,45:0,60:0};
+// precise foot hole x for each angle
+function footX(t){const r=t*Math.PI/180,cx=S*Math.cos(r),cy=S*Math.sin(r);
+  if(t===0)return S-L; return cx+Math.sqrt(L*L-cy*cy)}
+let ang=45,yaw=-0.75,pitch=0.38,zoom=1;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+
+function build(){
+  const B=[]; // {v:[8 verts world], c:[r,g,b], k:kind}
+  const T=(x,y,tf)=>{const c=Math.cos(tf.a),s=Math.sin(tf.a);return [x*c-y*s+tf.px,x*s+y*c+tf.py]};
+  const box=(x0,x1,y0,y1,z0,z1,c,tf={a:0,px:0,py:0},k='')=>{
+    const v=[];for(const z of [z0,z1])for(const y of [y0,y1])for(const x of [x0,x1]){const [X,Y]=T(x,y,tf);v.push([X,Y,z])}
+    B.push({v,c,k});};
+  const wood=[214,176,120],dark=[176,135,90],ply=[200,170,120],foam=[42,111,176],steel=[200,30,30],prop=[232,198,143],feet=[190,150,100];
+  const id={a:0,px:0,py:0};
+  const th=ang*Math.PI/180;
+  const Rf={a:th,px:0,py:H0};
+  box(-2,1.5,0,1.5,-15,15,feet,id);box(48.5,52,0,1.5,-15,15,feet,id);
+  for(const sg of [1,-1]){
+    const zr=[9,10.5].map(z=>z*sg).sort((a,b)=>a-b), zb=[10.5,12].map(z=>z*sg).sort((a,b)=>a-b), zu=[12,13.5].map(z=>z*sg).sort((a,b)=>a-b);
+    box(-2,52,1.5,5,zb[0],zb[1],wood,id);
+    box(-2.5,51.5,-1.75,1.75,zr[0],zr[1],dark,Rf);
+    box(34.25,37.75,-1.75,1.75,zb[0],zb[1],[150,110,70],Rf);
+    // prop
+    const C=[S*Math.cos(th),H0+S*Math.sin(th)],F=[footX(ang),H0];
+    const ax=[F[0]-C[0],F[1]-C[1]],al=Math.atan2(ax[1],ax[0]);
+    box(-2,34,-1.75,1.75,zu[0],zu[1],prop,{a:al,px:C[0],py:C[1]});
+    // bolts
+    const bz=(a,b)=>[Math.min(a,b)*1,Math.max(a,b)*1];
+    const mk=(x,y,za,zb2,tf)=>{const z=[Math.min(za*sg,zb2*sg),Math.max(za*sg,zb2*sg)];box(x-.31,x+.31,y-.31,y+.31,z[0],z[1],steel,tf,'bolt')};
+    mk(0,H0,8.4,12.6,id);                 // P0
+    mk(36,0,8.4,14.1,Rf);                  // C
+    mk(F[0],H0,10.5-.6,14.1,id);           // foot hole
+    // pads
+    box(38,51.5,1.75,3.25,0,0,wood,Rf,'skip');
+  }
+  const flatBar=(x0,x1,y0,y1,z0,z1,c,k)=>box(x0,x1,y0,y1,z0,z1,c,Rf,k);
+  // hip pad
+  flatBar(39.25,42.75,1.75,3.25,-10.5,10.5,wood,'pad');
+  flatBar(46.75,50.25,1.75,3.25,-10.5,10.5,wood,'pad');
+  flatBar(38,51.5,3.25,4,-10.5,10.5,ply,'pad');
+  flatBar(38,51.5,4,6.5,-10,10,foam,'pad');
+  // foot carriage + foot board
+  flatBar(4.25,7.75,1.75,3.25,-10.5,10.5,wood,'pad');
+  flatBar(14.25,17.75,1.75,3.25,-10.5,10.5,wood,'pad');
+  flatBar(3.5,4.25,1.75,13.75,-9,9,ply,'pad');
+  // calf uprights, bar, pad
+  for(const sg of [1,-1]){const z=sg>0?[9,10.5]:[-10.5,-9];flatBar(14.25,17.75,3.25,18,z[0],z[1],wood,'pad')}
+  flatBar(14.25,17.75,13.5,15,-9,9,wood,'pad');
+  flatBar(13.5,18.5,11.5,13.5,-8.5,8.5,foam,'pad');
+  return B.filter(b=>b.k!=='skip');
+}
+const faces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];
+function view(p){ // world->view
+  const x=p[0]-26,y=p[1]-18,z=p[2];
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const x1=x*c+z*s,z1=-x*s+z*c;
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  return [x1,y*cp-z1*sp,y*sp+z1*cp];
+}
+function drawLabels(w,h,sc,cx,cy){
+  const th=ang*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
+  const R=(x,y,z)=>[x*c-y*s,H0+x*s+y*c,z];           // point in ramp frame -> world
+  const C=R(36,0,0),F=[footX(ang),H0];
+  const mid=[(C[0]+F[0])/2,(C[1]+F[1])/2,12.75];
+  const L=[
+   ['Base rail',[30,5,11.25]],['Ramp rail',R(22,1.75,-9.75)],['Prop',mid],
+   ['Spacer block',R(36,0,11.4)],['Feet',[50,0.75,15]],
+   ['Rear pivot',[0,H0,12.6]],['Prop hinge',[C[0],C[1],14.1]],
+   ['Angle holes (flat / 60° / 45°)',[footX(45),H0,12]],['Prop foot bolt',[F[0],F[1],14.1]],
+   ['Hip pad',R(45,6.5,0)],['Hip pad crossbars',R(41,2.5,10.5)],
+   ['Foot board',R(3.9,13.75,0)],['Foot carriage crossbars',R(6,2.5,10.5)],
+   ['Calf uprights',R(16,16,9.75)],['Calf pad bar',R(16,14.25,0)],['Calf pad',R(16,12.5,-8.5)],
+   ['Foot end (rear)',R(-2.5,0,0)],['Head end (front)',R(51.5,0,0)]
+  ];
+  // extra markers for the three angle holes
+  const holes=[footX(0),footX(60),footX(45)].map(x=>view([x,H0,12]));
+  ctx.fillStyle='#fff';ctx.strokeStyle='#222';ctx.lineWidth=1.2;
+  for(const p of holes){ctx.beginPath();ctx.arc(cx+p[0]*sc,cy-p[1]*sc,3.2,0,7);ctx.fill();ctx.stroke()}
+  const items=L.map(([t,p])=>{const v=view(p);return {t,x:cx+v[0]*sc,y:cy-v[1]*sc}});
+  ctx.font='12px system-ui,sans-serif';ctx.textBaseline='middle';
+  for(const side of [0,1]){
+    const g=items.filter(i=>(i.x<cx)===!side).sort((a,b)=>a.y-b.y);
+    let last=-99;for(const i of g){i.ty=Math.max(i.y,last+17);last=i.ty}
+    const over=last-(h-12);if(over>0)g.forEach(i=>i.ty-=over);
+    for(const i of g){
+      const tx=side?w-8:8,tw=ctx.measureText(i.t).width,ex=side?tx-tw-6:tx+tw+6;
+      ctx.strokeStyle='rgba(30,30,30,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(i.x,i.y);ctx.lineTo(ex,i.ty);ctx.stroke();
+      ctx.fillStyle='#222';ctx.beginPath();ctx.arc(i.x,i.y,2.6,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(side?tx-tw-3:tx-3,i.ty-8,tw+6,16);
+      ctx.fillStyle='#111';ctx.textAlign=side?'right':'left';ctx.fillText(i.t,tx,i.ty);
+    }
+  }
+}
+function draw(){
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const sc=Math.min(w/90,h/70)*zoom*1.0,cx=w/2,cy=h*0.55;
+  const showHW=document.getElementById('hw').checked,showPads=document.getElementById('pads').checked;
+  const pts=[],list=[];
+  for(const b of build()){
+    if(b.k==='bolt'&&!showHW)continue;if(b.k==='pad'&&!showPads)continue;
+    const V=b.v.map(view);
+    for(const f of faces){
+      const a=V[f[0]],bb=V[f[1]],c=V[f[2]];
+      const ux=bb[0]-a[0],uy=bb[1]-a[1],uz=bb[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const m=Math.hypot(nx,ny,nz)||1;nx/=m;ny/=m;nz/=m;
+      if(nz<=0)continue;
+      const d=f.reduce((s,i)=>s+V[i][2],0)/4;
+      const lit=0.45+0.55*Math.max(0,nx*-0.4+ny*0.7+nz*0.6);
+      list.push({d,p:f.map(i=>V[i]),col:b.c.map(v=>Math.round(v*lit))});
+    }
+  }
+  // floor
+  const fl=[[-12,0,-22],[66,0,-22],[66,0,22],[-12,0,22]].map(view);
+  ctx.fillStyle='#e6e6e0';ctx.beginPath();fl.forEach((p,i)=>{const X=cx+p[0]*sc,Y=cy-p[1]*sc;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.fill();
+  list.sort((a,b)=>a.d-b.d);
+  ctx.lineJoin='round';ctx.lineWidth=0.8;ctx.strokeStyle='rgba(0,0,0,.55)';
+  for(const f of list){ctx.fillStyle=`rgb(${f.col})`;ctx.beginPath();
+    f.p.forEach((p,i)=>{const X=cx+p[0]*sc,Y=cy-p[1]*sc;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.closePath();ctx.fill();ctx.stroke();}
+  if(document.getElementById('lb').checked)drawLabels(w,h,sc,cx,cy);
+  const r=ang*Math.PI/180;
+  const pad=(s)=>H0+s*Math.sin(r)+6.5+0;
+  document.getElementById('info').innerHTML=ang===0?
+   `<b>Flat / stored:</b> prop lies along the base rail, foot bolt in the 6&Prime; hole. Footprint ~54&Prime; &times; 30&Prime;.`:
+   `<b>${ang}&deg;:</b> prop foot bolt goes in B hole at <b>${(footX(ang)+2).toFixed(1)}&Prime;</b> from B's rear end. Hip pad top is ~${(H0+38*Math.sin(r)+6.5*Math.cos(r)).toFixed(0)}&Prime; off the floor at its rear edge, ~${(H0+51.5*Math.sin(r)+6.5*Math.cos(r)).toFixed(0)}&Prime; at the front.`;
+}
+const bw=document.getElementById('btns');
+[[0,'Flat (storage)'],[45,'45°'],[60,'60°']].forEach(([a,t])=>{const b=document.createElement('button');b.textContent=t;
+  b.onclick=()=>{ang=a;[...bw.children].forEach(c=>c.classList.toggle('on',c===b));draw()};if(a===45)b.className='on';bw.appendChild(b)});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*0.008;pitch=Math.max(-0.2,Math.min(1.4,pitch+(e.clientY-drag[1])*0.008));drag=[e.clientX,e.clientY];draw()});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(3,zoom*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
+document.getElementById('hw').onchange=draw;document.getElementById('pads').onchange=draw;document.getElementById('lb').onchange=draw;
+window.addEventListener('resize',draw);draw();
+</script></body></html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fold-flat 2x4 Hyperextension Bench v4 (3D)</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#222}
+h1{margin-bottom:0}h2{margin-top:32px;border-bottom:2px solid #ddd;padding-bottom:4px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #ccc;padding:4px 10px;text-align:left}th{background:#f3f3f3}
+.btns button{font:inherit;padding:6px 14px;margin-right:6px;cursor:pointer;border:1px solid #888;background:#fff;border-radius:4px}
+.btns button.on{background:#222;color:#fff}
+#view{position:relative;width:100%;height:620px;border:1px solid #ccd;margin-top:8px;border-radius:6px;overflow:hidden}
+#view canvas{display:block}#ov{position:absolute;left:0;top:0;pointer-events:none}
+label{margin-left:10px}.note{background:#fff7e0;border-left:4px solid #e0a800;padding:8px 12px;margin:12px 0}
+</style></head><body>
+<h1>Fold-flat 2x4 Hyperextension Bench &mdash; v4 (more angles, long pad, rear cable pulley), 3D</h1>
+<p>Flat (storage), 15&deg;, 30&deg;, 35&deg;, 45&deg;, 52&deg;, 55&deg; and 60&deg;. Press a button and the bench folds to that setting. <b>New in v4:</b> more angle holes (ramp rails are 58&Prime; so the 30&deg; hole keeps 6&frac12;&Prime; of wood in front of it), a longer hip pad that reaches toward the calf holder, and a removable cable-pulley kit on a lower level of wood under the bench, so it folds away with the bench.</p>
+<div class="btns" id="btns"></div>
+<div id="view"><canvas id="ov"></canvas></div>
+<p id="info"></p>
+<p style="margin:6px 0"><b>Foot blocks:</b> <select id="fb"><option>0</option><option>1</option><option>2</option><option>3</option></select> layers
+<label><input type="checkbox" id="wg"> add wedge</label> &nbsp; <b>Calf / ankle height blocks:</b> <select id="cb"><option>0</option><option>1</option><option>2</option></select></p>
+<p id="fbinfo" style="margin:0 0 8px"></p>
+<p style="color:#666;margin-top:0">Drag to orbit, right-drag to pan, wheel to zoom.
+<label><input type="checkbox" id="lb" checked> labels</label>
+<label><input type="checkbox" id="hw" checked> bolts</label>
+<label><input type="checkbox" id="pads" checked> pads</label>
+<label><input type="checkbox" id="pl" checked> cable pulley</label></p>
+
+<h2>Holes</h2>
+<table><tr><th>Part</th><th>Holes (along centreline, 1&frac34;&Prime; from edge)</th></tr>
+<tr><td>Base rail, 54&Prime;</td><td>Rear pivot 2&Prime; from rear end &middot; stow hole 6&Prime; &middot; prop pivot 33&Prime;</td></tr>
+<tr><td>Ramp rail, 58&Prime;</td><td>Rear pivot 2&frac12;&Prime; from rear end &middot; angle holes (from the rear end): flat 6.5&Prime; &middot; 60&deg; 20.9&Prime; &middot; 55&deg; 29.5&Prime; &middot; 52&deg; 33.1&Prime; &middot; 45&deg; 40.2&Prime; &middot; 15&deg; 43.9&Prime; (prop middle hole) &middot; 35&deg; 48.2&Prime; &middot; 30&deg; 51.5&Prime;. Neighbouring holes are at least 3&Prime; apart.</td></tr>
+<tr><td>Prop, 31&Prime;</td><td>Pivot hole 2&Prime; from the bottom end &middot; 15&deg; hole 14&Prime; above it &middot; angle-bolt hole 27&Prime; above it (2&Prime; from the top end). Both ends rounded.</td></tr></table>
+<p>Bolts: rear pivot 5/8&Prime; &times; 6&Prime; (ramp rail, spacer disc, base rail). Prop pivot: 5/8&Prime; &times; 4&Prime; hex bolt from the base rail's outside into a flush 5/8&Prime; T-nut set in the prop's inner face (a nut sticking out would hit the ramp rail when folded flat). Angle bolt: 5/8&Prime; &times; 6&Prime; through the ramp rail and prop; when stowed flat it also goes through the base rail's stow hole.</p>
+<h2>Foot and calf assembly (positions = distance along the ramp rail from the rear pivot)</h2>
+<table><tr><th>Part</th><th>How it is built</th></tr>
+<tr><td>Rear crossbar</td><td>2x4 flat, 22&Prime;, centred at 7&Prime;, one 5/8&Prime; &times; 8&Prime; bolt per ramp rail (head on the deck, nut and washer under the rail).</td></tr>
+<tr><td>Deck + foot board + cleat</td><td>As before: 3/4&Prime; plywood deck, 22&Prime; &times; 12&Prime; foot board screwed to a 2x4 cleat standing on edge behind it.</td></tr>
+<tr><td><b>Saddle beam</b></td><td>2x4 <b>laid flat</b>, 21&Prime; long, centred at 14&Prime;, hanging directly under both ramp rails. Only 1&frac12;&Prime; thick, so folded flat it just touches the floor.</td></tr>
+<tr><td><b>Saddle tabs</b></td><td>Two 2x4 offcuts, 3&frac12;&Prime; &times; 3&frac12;&Prime; &times; 1&frac12;&Prime;, standing on the beam against the <i>inside</i> face of each ramp rail. Glue them to the beam and add two 3&Prime; screws up from below.</td></tr>
+<tr><td>Tab bolts</td><td>Two 5/8&Prime; &times; 4&Prime; bolts per tab, 2&frac12;&Prime; apart along the ramp, through the tab and the ramp rail at mid-height. Head on the inside; the nut end is a flush T-nut set into the rail's outside face, so nothing sticks out where the prop lies when folded.</td></tr>
+<tr><td>Calf post</td><td>One 2x4, 14&frac34;&Prime; long, <b>standing on edge</b> (3&frac12;&Prime; front to back, 1&frac12;&Prime; side to side), on the beam in the gap between the rails. Its front and back faces line up with the beam and the bar.</td></tr>
+<tr><td>Post rod</td><td>One 3/8&Prime; threaded rod, 20&Prime; long, down the middle of the post (drill with a long bit, keep it centred: about &frac12;&Prime; of wood is left each side), through the beam; washer and nut under the beam and on top of the bar. It holds the bar down on the post and the post down on the beam.</td></tr>
+<tr><td>Calf bar</td><td>2x4 <b>laid flat</b>, 20&Prime; long, sitting on top of the post, clamped by the rod.</td></tr>
+<tr><td>Calf pads</td><td>Two foam pads, about 7&Prime; &times; 5&Prime; &times; 1&frac12;&Prime;, glued under the bar on each side of the post.</td></tr>
+<tr><td>Calf-height blocks</td><td>1&frac12;&Prime; slices cut from a 2x4, stacked on top of the post under the bar (same footprint as the post). Each raises the pad 1&frac12;&Prime;. Use a rod 1&frac12;&Prime; longer per block.</td></tr></table>
+<p><b>How the calf load travels:</b> your calves push the pads up, the bar and rod lift the beam, and the beam presses up against the underside of both ramp rails (wood on wood, very strong). The tab bolts only hold the saddle in place and take the small downward and sideways loads.</p>
+<p>Prop pivot on the base rail: a 1/8&Prime; &times; 1&frac12;&Prime; &times; 8&Prime; steel strap under the bolt head. Foot-carriage bolt at 7&Prime; is 3&Prime; from the flat-stow hole (4&Prime;); saddle tab bolts at 12.75&Prime; and 15.25&Prime; are 3&Prime;+ from the 60&deg; angle hole (18.4&Prime;), counting the washer.</p>
+<h2>Cut list (7 &times; 8-ft 2x4)</h2>
+<table><tr><th>Qty</th><th>Part</th><th>Length</th></tr>
+<tr><td>2</td><td>Ramp rail</td><td>58&Prime;</td></tr><tr><td>2</td><td>Base rail</td><td>54&Prime;</td></tr>
+<tr><td>2</td><td>Prop</td><td>31&Prime;</td></tr><tr><td>1</td><td>Rear foot</td><td>30&Prime;</td></tr><tr><td>2</td><td>Front foot halves</td><td>10&Prime;</td></tr><tr><td>2</td><td>Lower cross beams</td><td>24&Prime;</td></tr>
+<tr><td>4</td><td>2x4, 21&Prime;: 3 hip-pad crossbars, 1 rear crossbar</td><td>21&Prime;</td></tr><tr><td>1</td><td>Foot-board cleat, 2x4</td><td>22&Prime;</td></tr><tr><td>1</td><td>Saddle beam, 2x4</td><td>21&Prime;</td></tr><tr><td>1</td><td>Calf bar, 2x4</td><td>20&Prime;</td></tr><tr><td>1</td><td>Calf post, 2x4</td><td>14&frac34;&Prime;</td></tr><tr><td>2</td><td>Lower skids, 2x6 (not from the 2x4 boards) and two 3&frac12;&Prime; plywood cap strips</td><td>60&Prime;</td></tr><tr><td>1</td><td>Pulley base plate, 3/4&Prime; plywood 12&frac12;&Prime; &times; 9&Prime; (not from the 2x4 boards)</td><td>12&frac12;&Prime;</td></tr><tr><td>2</td><td>Pulley cheeks, 2x6 offcuts, 8&Prime;; plus 2 side supports, 2x4 offcuts 12&frac12;&Prime;</td><td>8&Prime;</td></tr><tr><td>2+</td><td>Saddle tabs and calf-height blocks, 2x4 offcuts</td><td>3&frac12;&Prime;</td></tr>
+<tr><td>2</td><td>Pivot spacers: 3&frac12;&Prime; discs (or squares) of 2x4, 1&frac12;&Prime; thick</td><td>3&frac12;&Prime;</td></tr>
+<tr><td>6</td><td>Foot blocks: 2x6 offcuts, 5&frac12;&Prime; tall, 7&Prime; wide, 1&frac12;&Prime; thick (2 per layer, 3 layers)</td><td>7&Prime;</td></tr>
+<tr><td>2</td><td>Optional wedges, 1&frac12;&Prime; at the bottom tapering to 0 over 5&frac12;&Prime;</td><td>7&Prime;</td></tr></table>
+<p>Foot blocks and wedges are held by a 5/8&Prime; &times; 8&Prime; carriage bolt per foot, through the foot board, with a washer and wing nut on the front. Add two 3&Prime; screws per layer so a stack can't spin.</p>
+<h2>Hip pad</h2>
+<p>The hip pad is now 25&frac12;&Prime; long (from 28&frac12;&Prime; to 54&Prime;), so it reaches toward the calf holder: the front part carries your hips, the rear part your thighs. 3/4&Prime; plywood with 2&frac12;&Prime; foam on three 2x4 crossbars (31&frac34;&ndash;35&frac14;&Prime;, 37.8&ndash;41.3&Prime;, 49.75&ndash;53&frac14;&Prime;). Each crossbar's bolt goes through the rails at 33&frac12;&Prime;, 39&frac12;&Prime; and 51&frac12;&Prime;, in the gaps between angle holes so a vertical bolt never meets a sideways angle bolt.</p>
+<h2>Two levels: lower frame and bench</h2>
+<table><tr><th>Part</th><th>How it is built</th></tr>
+<tr><td>Skids (lower level)</td><td>Two 2x6 on edge, 60&Prime; long, lying on the floor under the outer edges of the bench (outside faces 13&frac12;&Prime; from the centre). Capped with a strip of 3/4&Prime; plywood 3&frac12;&Prime; wide, which brings the top to 6&frac14;&Prime;.</td></tr>
+<tr><td>Cross beams</td><td>Two 2x4 laid flat, 24&Prime; long, between the skids at the rear foot and the front foot, screwed through the skids (two 3&Prime; screws each end plus glue). The front one carries the pulley.</td></tr>
+<tr><td>Bench (upper level)</td><td>The whole bench sits on the skids, bolted down through its foot beams (one 3/8&Prime; &times; 8&Prime; bolt each side of each foot beam). Everything above is raised 6&frac14;&Prime;.</td></tr>
+<tr><td>Front foot beam</td><td>Now two 10&Prime; pieces, one each side, with a 10&Prime; window in the middle where the pulley cheeks pass up through, so it never touches the bench above.</td></tr></table>
+<h2>Centre cable pulley (on the lower level, folds away with the bench)</h2>
+<table><tr><th>Part</th><th>How it is built</th></tr>
+<tr><td>Base plate</td><td>3/4&Prime; plywood, 12&frac12;&Prime; &times; 9&Prime;, laid on the middle of the lower front cross beam and bolted down through it (four 3/8&Prime; carriage bolts, washers and nuts underneath).</td></tr>
+<tr><td>Cheeks</td><td>Two 2x6 offcuts, on edge, 8&Prime; tall and 5&frac12;&Prime; long, 1&frac12;&Prime; apart, glued and screwed to the base plate (four 3&Prime; screws each) and bolted through it and the cross beam (two 3/8&Prime; &times; 5&Prime; bolts each).</td></tr>
+<tr><td>Side supports</td><td>On the outside of each cheek, a 2x4 on edge, 12&frac12;&Prime; long and laid <b>horizontal</b>, standing on the base plate and running 3&Prime; past the cheek at the front and at the back. Two 3/8&Prime; &times; 8&Prime; bolts go straight through the whole sandwich (support, cheek, cheek, support) at 46&Prime; and 54&frac12;&Prime; along the bench, 4&Prime; above the floor, with washers and nuts; add glue and two screws down into the base plate. The cheeks are clamped together, and the long bars hold them upright in both directions.</td></tr>
+<tr><td>Sheave</td><td>A 4&Prime; pulley (3/8&Prime; bore, ball bearing, rated for your cable) on a 3/8&Prime; &times; 4&frac12;&Prime; bolt through both cheeks, washer and lock nut each side. It sits about 5&frac14;&Prime; above the floor.</td></tr>
+<tr><td>Cable</td><td>Passes over the sheave. One end goes to your handle or belt, the other to your weight.</td></tr></table>
+<p><b>Strength:</b> if you pull 50 lb, the pulley sees up to about 100 lb (both cable ends pull). It is bolted straight through the foot beam, which lies on the floor, so there is no tongue and no butt joint. The load goes cheek bolts, base plate, foot beam, floor. The pull still tries to slide the bench, so use a rubber mat or a wall.</p>
+<p><b>Folding:</b> the pulley never moves. Flat, the bench lies on the skids with the pulley cheeks (10&Prime; high) in the window under the front crossbar of the hip pad, with about 1&Prime; to spare; at 45&deg; it is high above the cheeks. Nothing is unbolted to fold. The cost: the whole bench stands 6&frac14;&Prime; higher, and stored height is about 15&Prime; (about 24&Prime; with the foot board and calf post on).</p>
+<p><b>15&deg;:</b> the same 31&Prime; prop, but its <b>middle hole (14&Prime; from the pivot hole)</b> goes on the 15&deg; ramp hole. The 13&Prime; of prop beyond that hole is left as a tail that sticks up beside the pad, outside the ramp rail (about 6&Prime; above the pad surface at the front); keep arms clear of it, or round and pad it. The prop is about 35&deg; from the ramp there, so it carries roughly 1.7&times; the hip load. Light use only.</p><p><b>30&deg; hole:</b> the prop is about 35&deg; from the ramp there, so it carries roughly 1.6&times; the hip load (45&deg; was about 1.05&times;). Fine for body weight and light dumbbells, not for heavy ones.</p>
+<div class="note">Stored footprint is about 58&Prime; &times; 30&Prime;. Stored height is about 15&Prime; with the foot board and calf post removed, about 24&Prime; with them on. Not engineer-checked: load-test gradually.</div>
+<script>/*BUNDLE*/</script>
+</body></html>

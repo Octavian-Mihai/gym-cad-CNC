@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Calf holder: sketch your idea</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;margin:0;color:#222;background:#f4f4f2}
+header{padding:10px 16px;background:#fff;border-bottom:1px solid #ddd}
+h1{font-size:18px;margin:0 0 2px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 16px;background:#fff;border-bottom:1px solid #ddd}
+button,select{font:inherit;padding:5px 10px;border:1px solid #888;background:#fff;border-radius:4px;cursor:pointer}
+button.on{background:#222;color:#fff}
+.sep{width:1px;height:24px;background:#ccc;margin:0 6px}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;cursor:pointer;padding:0}
+.sw.on{box-shadow:0 0 0 3px #222}
+#wrap{position:relative;margin:10px 16px}
+canvas{background:#fff;border:1px solid #ccc;border-radius:4px;touch-action:none;cursor:crosshair;display:block;max-width:100%}
+#ti{position:absolute;display:none;font:15px system-ui;padding:2px 4px;border:1px solid #222}
+p.hint{margin:4px 16px 12px;color:#555}
+label{display:flex;align-items:center;gap:4px}
+</style></head><body>
+<header><h1>Calf holder: show me your idea</h1>
+Sketch over the grey v3e reference (or hide it), add notes, then <b>Save PNG</b> and send me the image. 1 grid square = 1&Prime;.</header>
+<div class="bar" id="bar">
+ <span>View:</span><button data-v="side" class="on">Side</button><button data-v="front">Front (from the foot end)</button>
+ <div class="sep"></div>
+ <button data-t="pen" class="on">Pen</button><button data-t="line">Line</button><button data-t="rect">Box</button><button data-t="text">Text</button><button data-t="erase">Erase</button>
+ <div class="sep"></div>
+ <button class="sw on" data-c="#d32f2f" style="background:#d32f2f"></button><button class="sw" data-c="#1565c0" style="background:#1565c0"></button><button class="sw" data-c="#2e7d32" style="background:#2e7d32"></button><button class="sw" data-c="#111" style="background:#111"></button>
+ <select id="w"><option value="2">thin</option><option value="4" selected>medium</option><option value="7">thick</option></select>
+ <div class="sep"></div>
+ <label><input type="checkbox" id="ref" checked> v3e reference</label>
+ <label><input type="checkbox" id="body" checked> legs</label>
+ <div class="sep"></div>
+ <button id="undo">Undo</button><button id="clear">Clear this view</button><button id="save">Save PNG</button>
+</div>
+<div id="wrap"><canvas id="cv" width="1000" height="560"></canvas><input id="ti"></div>
+<p class="hint">Side view = looking at the bench from the side with the ramp laid flat on screen (foot end on the left). Front view = looking along the ramp from the foot end. Hip pad is off to the right in the side view.</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let view='side',tool='pen',color='#d32f2f';
+const strokes={side:[],front:[]};
+let cur=null;
+
+// ---- reference geometry (v3e), inches, ramp frame: s along ramp from rear pivot, y up from ramp centreline ----
+const SIDE={px:13,x0:50,y0:430};
+const sx=s=>SIDE.x0+(s+2.5)*SIDE.px, sy=y=>SIDE.y0-y*SIDE.px;
+const FR={px:16,cx:500,y0:420};
+const fx=z=>FR.cx+z*FR.px, fy=y=>FR.y0-y*FR.px;
+
+function box(x0,y0,x1,y1,fill,stroke='#777'){ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.strokeRect(x0,y0,x1-x0,y1-y0)}
+function sb(s0,y0,s1,y1,fill){box(sx(s0),sy(y1),sx(s1),sy(y0),fill)}
+function fb(z0,y0,z1,y1,fill){box(fx(z0),fy(y1),fx(z1),fy(y0),fill)}
+function lab(t,x,y,c='#888'){ctx.fillStyle=c;ctx.font='11px system-ui';ctx.fillText(t,x,y)}
+
+function grid(px,ox,oy,w,h){
+  ctx.lineWidth=1;
+  for(let i=0;i*px<w;i++){ctx.strokeStyle=i%6?'#eee':'#ddd';ctx.beginPath();ctx.moveTo(i*px,0);ctx.lineTo(i*px,h);ctx.stroke()}
+  for(let j=0;j*px<h;j++){ctx.strokeStyle=j%6?'#eee':'#ddd';ctx.beginPath();ctx.moveTo(0,j*px);ctx.lineTo(w,j*px);ctx.stroke()}
+}
+function drawBackground(){
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  const px=view==='side'?SIDE.px:FR.px;grid(px,0,0,cv.width,cv.height);
+  const ref=document.getElementById('ref').checked,legs=document.getElementById('body').checked;
+  if(view==='side'){
+    // ramp rail + prop-free zone
+    sb(-2.5,-1.75,51.5,1.75,'#e3c9a0');lab('ramp rail',sx(24),sy(-2.8));
+    if(legs){ // lower leg + foot, thigh to hip pad (approximate)
+      ctx.fillStyle='rgba(240,170,160,.45)';ctx.strokeStyle='#d98';
+      ctx.beginPath();ctx.roundRect(sx(4.5),sy(11.5),sx(40)-sx(4.5),sy(6.5)-sy(11.5),20);ctx.fill();ctx.stroke();
+      box(sx(4.25),sy(11.8),sx(6.8),sy(4.3),'rgba(120,120,120,.35)','#888');
+      lab('leg (approx.)',sx(22),sy(8.5),'#c66');lab('foot',sx(4.4),sy(13),'#888');
+    }
+    if(ref){
+      sb(5.25,1.75,8.75,3.25,'#ddd');sb(2,3.25,11.75,4,'#eee');sb(2,4,3.5,7.5,'#ddd');sb(3.5,4,4.25,16,'#eee');
+      sb(13.25,1.75,14.75,5.25,'#ccc');                 // front crossbar
+      sb(14.75,1.75,16.25,20.75,'#ccc');                // calf post
+      sb(16.25,13.5,17.75,17,'#bbb');                   // calf bar
+      sb(14.5,11.3,19.5,13.5,'#8fa0ad');                // calf pad
+      sb(39.25,1.75,42.75,3.25,'#ddd');sb(38,3.25,51.5,4,'#eee');sb(38,4,51.5,6.5,'#8fa0ad');
+      lab('foot board',sx(3),sy(17.5));lab('deck',sx(5),sy(-0.1));lab('front crossbar',sx(11.5),sy(-4));
+      lab('calf post',sx(15.8),sy(22.2));lab('calf bar',sx(18.5),sy(16.2));lab('calf pad',sx(19.8),sy(12));lab('hip pad',sx(42),sy(8));
+    }
+    // inch ruler along the ramp
+    ctx.fillStyle='#555';ctx.font='10px system-ui';
+    for(let s=0;s<=50;s+=5)ctx.fillText(s+'"',sx(s)-6,sy(-6));
+    lab('distance along ramp from the rear pivot',sx(14),sy(-8.2));
+  }else{
+    fb(-10.5,-1.75,-9,1.75,'#e3c9a0');fb(9,-1.75,10.5,1.75,'#e3c9a0');lab('ramp rail',fx(-10.5),fy(-2.8));lab('ramp rail',fx(6),fy(-2.8));
+    if(legs){
+      for(const z of [-5.5,5.5]){ctx.fillStyle='rgba(240,170,160,.45)';ctx.strokeStyle='#d98';
+        ctx.beginPath();ctx.arc(fx(z),fy(9),2.5*FR.px,0,7);ctx.fill();ctx.stroke()}
+      lab('calf',fx(-8.2),fy(9));lab('calf',fx(6.2),fy(9));
+    }
+    if(ref){
+      fb(-10.5,1.75,10.5,5.25,'#ccc');                  // front crossbar (2x4 on edge)
+      fb(-1.75,1.75,1.75,20.75,'#bbb');                 // calf post
+      fb(-10,13.5,10,17,'#aaa');                        // calf bar
+      fb(-8,11.3,8,13.5,'#8fa0ad');                     // calf pad
+      lab('front crossbar',fx(-4),fy(0.8));lab('calf post',fx(2.3),fy(20));lab('calf bar',fx(10.5),fy(15.5));lab('calf pad',fx(8.3),fy(12.3));
+    }
+    ctx.fillStyle='#555';ctx.font='10px system-ui';
+    for(let z=-12;z<=12;z+=3)ctx.fillText(z+'"',fx(z)-6,fy(-6));
+    lab('across the bench (0 = centre)',fx(-5),fy(-8));
+    lab('height above ramp rail centreline',20,30);
+  }
+}
+function render(){
+  drawBackground();
+  for(const s of [...strokes[view],cur].filter(Boolean)){
+    ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineWidth=s.w;ctx.lineCap=ctx.lineJoin='round';
+    if(s.t==='pen'){ctx.beginPath();s.p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke()}
+    else if(s.t==='line'){ctx.beginPath();ctx.moveTo(s.a[0],s.a[1]);ctx.lineTo(s.b[0],s.b[1]);ctx.stroke()}
+    else if(s.t==='rect'){ctx.strokeRect(s.a[0],s.a[1],s.b[0]-s.a[0],s.b[1]-s.a[1])}
+    else if(s.t==='text'){ctx.font='bold 16px system-ui';ctx.fillText(s.s,s.a[0],s.a[1])}
+  }
+}
+function pos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+const ti=document.getElementById('ti');
+function commitText(){if(ti.style.display==='block'&&ti.value.trim()){strokes[view].push({t:'text',c:color,w:2,a:ti._p,s:ti.value})}ti.style.display='none';ti.value='';render()}
+ti.addEventListener('keydown',e=>{if(e.key==='Enter')commitText();if(e.key==='Escape'){ti.value='';commitText()}});
+cv.addEventListener('pointerdown',e=>{
+  const p=pos(e);
+  if(tool==='text'){commitText();const r=cv.getBoundingClientRect();ti._p=p;ti.style.left=(e.clientX-r.left)+'px';ti.style.top=(e.clientY-r.top-12)+'px';ti.style.display='block';setTimeout(()=>ti.focus(),0);return}
+  if(tool==='erase'){ // remove the stroke nearest the click
+    let best=-1,bd=25;strokes[view].forEach((s,i)=>{const pts=s.t==='pen'?s.p:[s.a,s.b||s.a];for(const q of pts){const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;best=i}}});
+    if(best>=0){strokes[view].splice(best,1);render()}return}
+  cv.setPointerCapture(e.pointerId);
+  const w=+document.getElementById('w').value;
+  cur=tool==='pen'?{t:'pen',c:color,w,p:[p]}:{t:tool,c:color,w,a:p,b:p};
+});
+cv.addEventListener('pointermove',e=>{if(!cur)return;const p=pos(e);if(cur.t==='pen')cur.p.push(p);else cur.b=p;render()});
+cv.addEventListener('pointerup',()=>{if(cur){strokes[view].push(cur);cur=null;render()}});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{commitText();view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));cv.style.cursor=tool==='text'?'text':'crosshair'});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
+document.getElementById('undo').onclick=()=>{strokes[view].pop();render()};
+document.getElementById('clear').onclick=()=>{strokes[view]=[];render()};
+document.getElementById('ref').onchange=render;document.getElementById('body').onchange=render;
+document.getElementById('save').onclick=()=>{commitText();const a=document.createElement('a');a.download='calf-holder-'+view+'.png';a.href=cv.toDataURL('image/png');a.click()};
+render();
+</script></body></html>

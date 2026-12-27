@@ -1,0 +1,50 @@
+SPOTTER / DIP ARM PLATE - final measurements (one plate; make 2 per arm, 4 per pair of arms)
+Material: A36 HRP&O steel, 1/4 in (6.35 mm), laser cut flat, no bends.   Origin (0,0) = centre of the TOP pin hole.
+x runs along the arm (rack at the left), z runs up.   The rack's front face is at x = +38.1 mm.
+
+OUTLINE (sharp-corner points, then corner radius)
+  (  -38.1,    45.0) mm = ( -1.50,   1.77) in   R30   top, rear corner
+  (  850.9,    45.0) mm = ( 33.50,   1.77) in   R25   top, tip corner
+  (  850.9,   -31.2) mm = ( 33.50,  -1.23) in   R25   bottom, tip corner
+  (  300.0,   -31.2) mm = ( 11.81,  -1.23) in   R150   end of the haunch (bottom edge of the 3 in arm)
+  (   90.0,  -141.6) mm = (  3.54,  -5.57) in   R100   front-bottom corner of the rack end
+  (  -38.1,  -141.6) mm = ( -1.50,  -5.57) in   R30   bottom, rear corner
+  overall: 889.0 mm (35.00 in) long x 186.6 mm (7.35 in) tall
+  the arm is 76.2 mm (3.00 in) tall; its centre line (the handle-hole row) is at z = 6.9 mm
+  arm length from the rack's front face to the tip: 32.0 in
+
+PIN HOLES (5/8 in hitch pins), diameter 16.5 mm (0.65 in)
+  (    0.0,     0.0) mm = (0.00,   0.00) in
+  (    0.0,   -50.8) mm = (0.00,  -2.00) in
+  (    0.0,  -101.6) mm = (0.00,  -4.00) in
+
+HANDLE HOLES (Mutant Metals 1 in thread), diameter 26.2 mm (1.03 in), z = 6.9 mm, every 50.8 mm (2 in)
+  # 1  x =   99.2 mm =  3.91 in from the pin axis =  2.41 in from the rack face
+  # 2  x =  150.0 mm =  5.91 in from the pin axis =  4.41 in from the rack face
+  # 3  x =  200.8 mm =  7.91 in from the pin axis =  6.41 in from the rack face
+  # 4  x =  251.6 mm =  9.91 in from the pin axis =  8.41 in from the rack face
+  # 5  x =  302.4 mm = 11.91 in from the pin axis = 10.41 in from the rack face
+  # 6  x =  353.2 mm = 13.91 in from the pin axis = 12.41 in from the rack face
+  # 7  x =  404.0 mm = 15.91 in from the pin axis = 14.41 in from the rack face
+  # 8  x =  454.8 mm = 17.91 in from the pin axis = 16.41 in from the rack face
+  # 9  x =  505.6 mm = 19.91 in from the pin axis = 18.41 in from the rack face
+  #10  x =  556.4 mm = 21.91 in from the pin axis = 20.41 in from the rack face
+  #11  x =  607.2 mm = 23.91 in from the pin axis = 22.41 in from the rack face
+  #12  x =  658.0 mm = 25.91 in from the pin axis = 24.41 in from the rack face
+  #13  x =  708.8 mm = 27.91 in from the pin axis = 26.41 in from the rack face
+  #14  x =  759.6 mm = 29.91 in from the pin axis = 28.41 in from the rack face
+  #15  x =  810.4 mm = 31.91 in from the pin axis = 30.41 in from the rack face
+
+SPACER-BOLT HOLES (3/8 in bolts), diameter 10.3 mm (0.41 in)
+  (  62.0,   12.0) mm = ( 2.44,  0.47) in   S1 (rack end)
+  ( 330.0,   32.5) mm = (12.99,  1.28) in   S2
+  ( 580.0,   32.5) mm = (22.83,  1.28) in   S3
+  ( 832.0,   28.0) mm = (32.76,  1.10) in   S4 (near the tip)
+  ( 230.0,  -35.0) mm = ( 9.06, -1.38) in   A (haunch)
+  ( 531.0,  -18.7) mm = (20.91, -0.74) in   B (bottom band)
+  ( 734.2,  -18.7) mm = (28.91, -0.74) in   C (bottom band)
+
+ASSEMBLY
+  gap between the two plates: 78 mm (3.07 in); rack upright 76.2 mm (3.00 in); plates are 6.35 mm thick
+  width across the outside faces of the two plates: 90.7 mm (3.57 in)
+  spacer tube length: 78 mm (3.07 in) +/-0.5 | spacer bolt: 3/8-16 x 4-1/2 in, 2 washers, 1 nylock nut

@@ -1,0 +1,32 @@
+LOAD ESTIMATES - spotter / dip arm, revised v2 (hand calculations, not certified)
+Assumptions: 1/4 in (6.35 mm) A36 plates (yield 250 MPa), rack wall 3 mm (11 ga, Fy 345 MPa, code-style bearing 1.8 Fy d t with a factor of 2),
+5/8 in hitch pins, grip 150 mm outboard of the near plate, near plate carries 2.78x the handle load, far plate is pulled up 1.78x.
+
+1) SPOTTER: a 450 lb bar dropped on ONE arm, 22 in out, with a 2.5x impact factor
+   plate bending (worst section) 142 MPa of 250 yield  | horizontal force on the outer pin 29.4 kN
+   rack-wall bearing safety factor: 2.0 at 450 lb x 2.5, 5.0 at a plain 450 lb | plate tear-out behind the pin 39 MPa (shear yield ~145)
+   plate pin-hole bearing safety factor (code style, nominal 1.8 Fy d t per plate): 3.0 at 450 lb x 2.5
+
+2) DIPS on the rack (pins in the rack's vertical hole column, 4 in between the outer pins) and
+3) NEUTRAL PULL-UPS on a top crossmember (pins in the 3-hole horizontal row, also 4 in between the outer pins)
+   the pin couple is the same 4 in in both cases, so the same table applies.
+   Two handles on the same arm share your weight; the FARTHER handle sets the limit.
+
+   grip spread | far hole (from rack face) | max per handle | max body weight, steady | with 1.5x (bounce/kip) | with 2x
+     6.0 in    |      6.9 in                 |    569 lb       |   1139 lb              |    759 lb              |  569 lb   (rack-limited)
+     9.0 in    |      9.9 in                 |    420 lb       |    839 lb              |    560 lb              |  420 lb   (rack-limited)
+    12.0 in    |     12.9 in                 |    332 lb       |    665 lb              |    443 lb              |  332 lb   (rack-limited)
+    15.0 in    |     16.9 in                 |    260 lb       |    520 lb              |    347 lb              |  260 lb   (rack-limited)
+    18.0 in    |     18.9 in                 |    235 lb       |    469 lb              |    313 lb              |  235 lb   (rack-limited)
+    21.0 in    |     21.9 in                 |    205 lb       |    409 lb              |    273 lb              |  205 lb   (rack-limited)
+    24.0 in    |     24.9 in                 |    181 lb       |    363 lb              |    242 lb              |  181 lb   (rack-limited)
+    26.0 in    |     26.9 in                 |    166 lb       |    332 lb              |    221 lb              |  166 lb   (plate-limited)
+
+   farthest hole (26.9 in out): 166 lb per handle. Holes close to the rack take far more (hole 1: 1990 lb).
+
+4) FOLD-DOWN LOCK (arm folded down on the bottom pin; lock pin through the first NEW hole and the rack hole 2 in below the hinge)
+   one lock pin (2 in below the hinge): holds about 403 lb of sideways push at the tip of the hanging arm
+   two lock pins (2 in and 4 in below): holds about 759 lb of sideways push at the tip of the hanging arm
+   (the arm weighs ~17 lb; a bump or a knee against it is far below that)
+
+ONLY CHECKED, NOT KNOWN: your crossmember's own rating and how it is bolted; the rack's real wall thickness; the handle's thread length.

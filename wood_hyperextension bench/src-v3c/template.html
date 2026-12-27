@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fold-flat 2x4 Hyperextension Bench v3c (3D)</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#222}
+h1{margin-bottom:0}h2{margin-top:32px;border-bottom:2px solid #ddd;padding-bottom:4px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #ccc;padding:4px 10px;text-align:left}th{background:#f3f3f3}
+.btns button{font:inherit;padding:6px 14px;margin-right:6px;cursor:pointer;border:1px solid #888;background:#fff;border-radius:4px}
+.btns button.on{background:#222;color:#fff}
+#view{position:relative;width:100%;height:620px;border:1px solid #ccd;margin-top:8px;border-radius:6px;overflow:hidden}
+#view canvas{display:block}#ov{position:absolute;left:0;top:0;pointer-events:none}
+label{margin-left:10px}.note{background:#fff7e0;border-left:4px solid #e0a800;padding:8px 12px;margin:12px 0}
+</style></head><body>
+<h1>Fold-flat 2x4 Hyperextension Bench &mdash; v3c, 3D</h1>
+<p>Flat for storage, 45&deg; and 60&deg;. Press a button and the bench folds to that setting. <b>New in v3c:</b> the foot board and calf pad are now fully detailed (see &ldquo;Foot and calf assembly&rdquo; below). The frame is the same as v3b, plus a steel bearing strap at the prop pivot. The calf pad now moves forward with the foot blocks (same number of spacer layers behind the calf bar).</p>
+<div class="btns" id="btns"></div>
+<div id="view"><canvas id="ov"></canvas></div>
+<p id="info"></p>
+<p style="margin:6px 0"><b>Foot blocks:</b> <select id="fb"><option>0</option><option>1</option><option>2</option><option>3</option></select> layers
+<label><input type="checkbox" id="wg"> add wedge</label></p>
+<p id="fbinfo" style="margin:0 0 8px"></p>
+<p style="color:#666;margin-top:0">Drag to orbit, right-drag to pan, wheel to zoom.
+<label><input type="checkbox" id="lb" checked> labels</label>
+<label><input type="checkbox" id="hw" checked> bolts</label>
+<label><input type="checkbox" id="pads" checked> pads</label></p>
+
+<h2>Holes</h2>
+<table><tr><th>Part</th><th>Holes (along centreline, 1&frac34;&Prime; from edge)</th></tr>
+<tr><td>Base rail, 54&Prime;</td><td>Rear pivot 2&Prime; from rear end &middot; stow hole 6&Prime; &middot; prop pivot 33&Prime;</td></tr>
+<tr><td>Ramp rail, 54&Prime;</td><td>Rear pivot 2&frac12;&Prime; from rear end &middot; angle holes: flat 6.5&Prime; &middot; 60&deg; 20.9&Prime; &middot; 45&deg; 40.2&Prime; (all from the rear end)</td></tr>
+<tr><td>Prop, 31&Prime;</td><td>Pivot hole 2&Prime; from the bottom end &middot; angle-bolt hole 27&Prime; above it (2&Prime; from the top end). Both ends rounded.</td></tr></table>
+<p>Bolts: rear pivot 5/8&Prime; &times; 6&Prime; (ramp rail, spacer disc, base rail). Prop pivot: 5/8&Prime; &times; 4&Prime; hex bolt from the base rail's outside into a flush 5/8&Prime; T-nut set in the prop's inner face (a nut sticking out would hit the ramp rail when folded flat). Angle bolt: 5/8&Prime; &times; 6&Prime; through the ramp rail and prop; when stowed flat it also goes through the base rail's stow hole.</p>
+<h2>Foot and calf assembly (all positions are distances along the ramp rail from the rear pivot)</h2>
+<table><tr><th>Part</th><th>How it is built</th></tr>
+<tr><td>Rear crossbar</td><td>2x4 flat, 22&Prime;, centred at 7&Prime;. One 5/8&Prime; &times; 8&Prime; bolt per ramp rail, head on the deck, nut and 2&Prime; washer under the rail.</td></tr>
+<tr><td>Front crossbar</td><td>2x4 flat, 22&Prime;, centred at 14&Prime;. Held down by the two calf-post threaded rods (below).</td></tr>
+<tr><td>Deck</td><td>3/4&Prime; plywood 21&frac12;&Prime; wide, from 2&Prime; to 11&frac34;&Prime;, glued and screwed to the rear crossbar. Toes rest on it.</td></tr>
+<tr><td>Foot board + cleat</td><td>3/4&Prime; plywood board, 22&Prime; &times; 12&Prime;, screwed and glued to the front face of a 2x4 cleat standing on edge at the deck's rear edge. Your feet push the board back onto the cleat, so the cleat takes the load. 8 &times; 2&Prime; screws into the cleat, 6 &times; 3&Prime; screws down through the deck into the cleat.</td></tr>
+<tr><td>Calf posts</td><td>Two 2x4s, 16&Prime; long, laid flat (3&frac12;&Prime; wide) standing on the front crossbar over each ramp rail. A 5/8&Prime; &times; 24&Prime; threaded rod runs lengthwise through each post, the crossbar and the ramp rail, with a 2&Prime; washer and nut at both ends. Drill the post with a long 5/8&Prime; auger bit, drilling from both ends if needed. Calf pull is tension in the rod, held by the nut under the rail.</td></tr>
+<tr><td>Calf bar + pad</td><td>2x4 on edge, 22&Prime;, bolted to the front faces of the posts with one 5/8&Prime; bolt per post through the post's hole row (holes 2&Prime; apart, at 7&frac14;, 9&frac14;, 11&frac14; and 13&frac14;&Prime; above the ramp rail's top). The foam pad hangs under the bar.</td></tr>
+<tr><td>Calf bar spacers</td><td>3&frac12;&Prime; &times; 3&frac12;&Prime; &times; 1&frac12;&Prime; blocks between post and bar, one layer per foot-block layer. Bolt length = 4&Prime; + 1&frac12;&Prime; per layer, rounded up.</td></tr></table>
+<p>Clearances: the rear crossbar rod/bolt at 7&Prime; is 3&Prime; from the flat-stow hole (4&Prime;); the front rods at 14&Prime; are 4.4&Prime; from the 60&deg; angle hole (18.4&Prime;). Prop pivot: add a 1/8&Prime; &times; 1&frac12;&Prime; &times; 8&Prime; steel strap on the base rail's outside face under the bolt head, so the bolt can't pull through or split the rail.</p>
+<h2>Cut list (6 &times; 8-ft 2x4)</h2>
+<table><tr><th>Qty</th><th>Part</th><th>Length</th></tr>
+<tr><td>2</td><td>Ramp rail</td><td>54&Prime;</td></tr><tr><td>2</td><td>Base rail</td><td>54&Prime;</td></tr>
+<tr><td>2</td><td>Prop</td><td>31&Prime;</td></tr><tr><td>2</td><td>Feet</td><td>30&Prime;</td></tr>
+<tr><td>6</td><td>22&Prime; pieces: 2 hip-pad crossbars, 2 carriage crossbars, 1 foot-board cleat, 1 calf bar</td><td>22&Prime;</td></tr>
+<tr><td>2</td><td>Calf posts</td><td>16&Prime;</td></tr><tr><td>2</td><td>Pivot spacers: 3&frac12;&Prime; discs (or squares) of 2x4, 1&frac12;&Prime; thick</td><td>3&frac12;&Prime;</td></tr>
+<tr><td>6</td><td>Foot blocks: 2x6 offcuts, 5&frac12;&Prime; tall, 7&Prime; wide, 1&frac12;&Prime; thick (2 per layer, 3 layers)</td><td>7&Prime;</td></tr>
+<tr><td>2</td><td>Optional wedges, 1&frac12;&Prime; at the bottom tapering to 0 over 5&frac12;&Prime;</td><td>7&Prime;</td></tr></table>
+<p>Foot blocks and wedges are held by a 5/8&Prime; &times; 8&Prime; carriage bolt per foot, through the foot board, with a washer and wing nut on the front. Add two 3&Prime; screws per layer so a stack can't spin.</p>
+<div class="note">Stored height is about 9&Prime; with the foot board and calf posts removed (pull the rods and posts first), about 21&Prime; with them on. Not engineer-checked: load-test gradually.</div>
+<script>/*BUNDLE*/</script>
+</body></html>

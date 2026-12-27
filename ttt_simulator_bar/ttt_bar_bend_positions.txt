@@ -1,0 +1,8 @@
+Bend lines for laseo_ttt_bar_flat_x1.dxf (mm, DXF coordinates, origin = lower-left of the part's bounding box).
+Viewed as drawn, ALL bends fold the legs away from you (down / behind the page). Bend lines are slanted ~15 deg from vertical.
+Bend radius (inside) 6.909 mm, K 0.379, 1/4in HR steel. Bend line = centre of bend zone.
+
+bend 1 (right)  angle 45 deg | crosses mid-height at x=164.4 | from (169.2,0.0) to (159.5,36.0) | -15.0 deg from vertical
+bend 2 (right)  angle 60 deg | crosses mid-height at x=211.6 | from (216.4,0.1) to (206.7,36.1) | -15.0 deg from vertical
+bend 1 (left)   angle 45 deg | crosses mid-height at x=104.5 | from (99.6,0.0) to (109.3,36.0) | 15.0 deg from vertical
+bend 2 (left)   angle 60 deg | crosses mid-height at x=57.2 | from (52.4,0.1) to (62.1,36.1) | 15.0 deg from vertical

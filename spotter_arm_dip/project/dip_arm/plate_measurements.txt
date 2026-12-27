@@ -1,0 +1,57 @@
+SPOTTER / DIP ARM PLATE (VERSION 2, revised) - final measurements (one plate; make 2 per arm, 4 per pair of arms)
+Material: A36 HRP&O steel, 1/4 in (6.35 mm), laser cut flat, no bends.   Origin (0,0) = centre of the TOP pin hole.
+x runs along the arm (rack at the left), z runs up.   The rack's front face is at x = +38.1 mm.
+
+OUTLINE (sharp-corner points, then corner radius)
+  (  -38.1,    45.0) mm = ( -1.50,   1.77) in   R30   top, rear corner
+  (  762.0,    45.0) mm = ( 30.00,   1.77) in   R25   top, tip corner
+  (  762.0,   -31.2) mm = ( 30.00,  -1.23) in   R25   bottom, tip corner
+  (  300.0,   -31.2) mm = ( 11.81,  -1.23) in   R150   end of the haunch (bottom edge of the 3 in arm)
+  (  140.0,  -141.6) mm = (  5.51,  -5.57) in   R100   front-bottom corner of the rack end
+  (  -38.1,  -141.6) mm = ( -1.50,  -5.57) in   R30   bottom, rear corner
+  overall: 800.1 mm (31.50 in) long x 186.6 mm (7.35 in) tall
+  the arm is 76.2 mm (3.00 in) tall; its centre line (the handle-hole row) is at z = 6.9 mm
+  arm length from the rack's front face to the tip: 28.5 in
+
+PIN HOLES (5/8 in hitch pins): 3 in the vertical column + 2 NEW ones to the right of the bottom hole. Hinge (bottom of the column) is a round dia 16.5 mm hole; middle and first-new are round dia 17.0 mm; the TWO END holes are slots 17.0 wide x 22.2 long (+/-2.6 mm along the line of holes)
+  (    0.0,     0.0) mm = ( 0.00,   0.00) in   dia 17.0 mm x 22.2 long SLOT (vertical)
+  (    0.0,   -50.8) mm = ( 0.00,  -2.00) in   dia 17.0 mm
+  (    0.0,  -101.6) mm = ( 0.00,  -4.00) in   dia 16.5 mm   <- hinge
+  (   50.8,  -101.6) mm = ( 2.00,  -4.00) in   dia 17.0 mm   <- NEW
+  (  101.6,  -101.6) mm = ( 4.00,  -4.00) in   dia 17.0 mm x 22.2 long SLOT (horizontal)   <- NEW
+
+HANDLE HOLES (Mutant Metals 1 in thread), diameter 27.0 mm (1.03 in), z = 6.9 mm, every 25.4 mm (1.0 in)
+  # 1  x =   61.1 mm =  2.41 in from the pin axis =  0.91 in from the rack face
+  # 2  x =   86.5 mm =  3.41 in from the pin axis =  1.91 in from the rack face
+  # 3  x =  111.9 mm =  4.41 in from the pin axis =  2.91 in from the rack face
+  # 4  x =  162.7 mm =  6.41 in from the pin axis =  4.91 in from the rack face
+  # 5  x =  188.1 mm =  7.41 in from the pin axis =  5.91 in from the rack face
+  # 6  x =  213.5 mm =  8.41 in from the pin axis =  6.91 in from the rack face
+  # 7  x =  264.3 mm = 10.41 in from the pin axis =  8.91 in from the rack face
+  # 8  x =  289.7 mm = 11.41 in from the pin axis =  9.91 in from the rack face
+  # 9  x =  315.1 mm = 12.41 in from the pin axis = 10.91 in from the rack face
+  #10  x =  365.9 mm = 14.41 in from the pin axis = 12.91 in from the rack face
+  #11  x =  391.3 mm = 15.41 in from the pin axis = 13.91 in from the rack face
+  #12  x =  416.7 mm = 16.41 in from the pin axis = 14.91 in from the rack face
+  #13  x =  467.5 mm = 18.41 in from the pin axis = 16.91 in from the rack face
+  #14  x =  492.9 mm = 19.41 in from the pin axis = 17.91 in from the rack face
+  #15  x =  518.3 mm = 20.41 in from the pin axis = 18.91 in from the rack face
+  #16  x =  569.1 mm = 22.41 in from the pin axis = 20.91 in from the rack face
+  #17  x =  594.5 mm = 23.41 in from the pin axis = 21.91 in from the rack face
+  #18  x =  619.9 mm = 24.41 in from the pin axis = 22.91 in from the rack face
+  #19  x =  670.7 mm = 26.41 in from the pin axis = 24.91 in from the rack face
+  #20  x =  696.1 mm = 27.41 in from the pin axis = 25.91 in from the rack face
+  #21  x =  721.5 mm = 28.41 in from the pin axis = 26.91 in from the rack face
+
+SOLID LINKS (no hole, 23.8 mm wide between the neighbouring holes) at x = [137.3, 238.9, 340.5, 442.1, 543.7, 645.3]; teeth between overlapping holes rounded R2.0
+
+SPACER-BOLT HOLES (3/8 in bolts), diameter 11.1 mm (0.41 in)
+  (  62.0,  -45.0) mm = ( 2.44, -1.77) in   S1 (rack end)
+  ( 238.9,   32.5) mm = ( 9.41,  1.28) in   L1 (above a link)
+  ( 442.1,   32.5) mm = (17.41,  1.28) in   L2 (above a link)
+  ( 645.3,   32.5) mm = (25.41,  1.28) in   L3 (above a link)
+
+ASSEMBLY
+  gap between the two plates: 78 mm (3.07 in); rack upright 76.2 mm (3.00 in); plates are 6.35 mm thick
+  width across the outside faces of the two plates: 90.7 mm (3.57 in)
+  spacer tube length: 78 mm (3.07 in) +/-0.5 | spacer bolt: 3/8-16 x 4-1/2 in, 2 washers, 1 nylock nut

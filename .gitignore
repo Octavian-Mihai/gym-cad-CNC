@@ -1,0 +1,23 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+.claude/
+
+# Private working notes, chat logs and drafts
+spotter_arm_dip/context/
+spotter_arm_dip/CLAUDE.md
+spotter_arm_dip/HANDOFF_PROMPT.txt
+spotter_arm_dip/README_FIRST.txt
+triceps_handle/CLAUDE.md
+triceps_handle/email_to_laseo.md
+
+# Other people's files, no licence to redistribute (sources are linked in the READMEs)
+combo_SC/reference/*.step
+stable_curl/*.step
+stable_curl/*.dxf
+underhead_row_handle/*.step
+underhead_row_handle/mr_tranman*
+car_phone_holder/*.zip

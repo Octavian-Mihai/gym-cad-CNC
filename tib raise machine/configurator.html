@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tib Raise Machine Configurator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:13px/1.35 system-ui,sans-serif;background:#e9e6e0;color:#222;overflow:hidden}
+#panel{position:fixed;left:0;top:0;bottom:0;width:320px;background:#fafaf8;border-right:1px solid #ccc;overflow:auto;padding:10px 12px 40px}
+#view{position:fixed;left:320px;right:0;top:0;bottom:0}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.dim{background:#fff;border:1px solid #c33;color:#c33;border-radius:4px;padding:0 4px;font-size:11px;white-space:nowrap}
+h1{font-size:15px;margin:2px 0 6px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#765;margin:14px 0 4px;border-top:1px solid #ddd;padding-top:8px}
+.row{margin:5px 0}.row .t{display:flex;justify-content:space-between}.row .t b{font-weight:600}
+input[type=range]{width:100%;margin:0}
+button{font:inherit;padding:3px 8px;margin:2px 2px 2px 0;border:1px solid #aaa;border-radius:5px;background:#fff;cursor:pointer}
+button:hover{background:#f0ece4}
+#bar{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+#bar label{background:#fffd;padding:3px 8px;border-radius:5px}
+#info{position:absolute;right:10px;bottom:10px;width:330px;max-height:70%;overflow:auto;background:#fffe;border:1px solid #ccc;border-radius:8px;padding:8px 10px}
+#info h3{margin:6px 0 2px;font-size:12px}
+.warn{color:#a30;margin:2px 0}.ok{color:#272;margin:2px 0}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #e3ded4;padding:2px 4px;text-align:left}
+#tip{position:fixed;display:none;background:#222;color:#fff;padding:2px 6px;border-radius:4px;font-size:12px;pointer-events:none;z-index:5}
+#sel{position:absolute;left:10px;bottom:10px;background:#fffe;border:1px solid #ccc;border-radius:8px;padding:6px 10px;max-width:340px}
+@media(max-width:800px){#panel{width:240px}#view{left:240px}#info{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="panel"><h1>Seated tib raise machine</h1>
+<div style="color:#665">Drag the <b style="color:#e60">orange dots</b> in the 3D view, click any part to see its size, or use the sliders. Everything is in inches internally; toggle cm for display.</div>
+<div id="sliders"></div>
+<h2>Show / hide parts</h2><div id="parts"></div>
+<h2>Custom pieces</h2><div id="custom"></div><button id="addC">+ Add custom piece</button>
+<div style="margin-top:12px"><button id="reset">Reset to defaults</button><button id="copyS">Copy settings</button><button id="copyC">Copy cut list</button></div>
+</div>
+<div id="view"><div id="bar">
+<button data-v="3d">3D</button><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button>
+<button id="unit">Units: inches</button>
+<label><input type="checkbox" id="cDim" checked> dimensions</label>
+<label><input type="checkbox" id="cFeet" checked> feet</label>
+<label><input type="checkbox" id="cAnim" checked> animate lift</label>
+</div><div id="sel">Click a part to inspect it</div><div id="info"></div></div>
+<div id="tip"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+const $=s=>document.querySelector(s);
+
+// ---------- parameters ----------
+const DEF=[
+ {g:'Base',items:[
+  {k:'baseL',l:'Base length',min:28,max:56,step:.5,def:34},
+  {k:'baseW',l:'Base width',min:20,max:36,step:.5,def:28},
+  {k:'riser',l:'Riser height',min:.5,max:8,step:.25,def:3}]},
+ {g:'Pivot and lever',items:[
+  {k:'pivotX',l:'Pivot from rear',min:6,max:22,step:.25,def:10},
+  {k:'pivotUp',l:'Pivot above rail bottom',min:1.5,max:3.5,step:.25,def:2.5},
+  {k:'armTail',l:'Arm tail behind pivot',min:1,max:6,step:.25,def:3},
+  {k:'armFront',l:'Arm length ahead of pivot',min:12,max:36,step:.5,def:20},
+  {k:'armH',l:'Arm height',min:1.5,max:3.5,step:.25,def:2.5},
+  {k:'pegDist',l:'Plate peg ahead of pivot',min:8,max:30,step:.5,def:14},
+  {k:'maxAngle',l:'Max lift angle (deg)',min:10,max:45,step:1,def:25}]},
+ {g:'Foot area',items:[
+  {k:'heelX',l:'Heel block from rear',min:0,max:10,step:.25,def:2},
+  {k:'heelD',l:'Heel block depth',min:3,max:9,step:.25,def:5.5},
+  {k:'heelTop',l:'Heel block top height',min:2,max:14,step:.1,def:6.1},
+  {k:'plateBack',l:'Toe plate behind pivot',min:0,max:5,step:.25,def:2},
+  {k:'plateFront',l:'Toe plate ahead of pivot',min:5,max:14,step:.25,def:8}]},
+ {g:'Weights',items:[
+  {k:'plateCount',l:'Plates on peg',min:0,max:4,step:1,def:2},
+  {k:'plateDia',l:'Plate diameter',min:8,max:17.7,step:.1,def:17.7}]},
+ {g:'Handle and stops',items:[
+  {k:'handleX',l:'Handle from rear',min:.75,max:6,step:.25,def:1.25},
+  {k:'handleY',l:'Handle height (floor)',min:7,max:18,step:.25,def:10.5},
+  {k:'stopH',l:'Lower stop height',min:0,max:4,step:.25,def:1}]},
+ {g:'You (fit check)',items:[
+  {k:'seatH',l:'Seat height',min:12,max:26,step:.5,def:17},
+  {k:'legLen',l:'Knee height above sole',min:14,max:24,step:.5,def:18.5}]},
+ {g:'Preview',items:[{k:'lift',l:'Lift position (0=stretch,100=top)',min:0,max:100,step:1,def:0}]}
+];
+const ITEM={},P={};
+DEF.forEach(g=>g.items.forEach(i=>{ITEM[i.k]=i;P[i.k]=i.def;}));
+try{const s=JSON.parse(localStorage.getItem('tibP3')||'{}');for(const k in s)if(k in P)P[k]=s[k];}catch(e){}
+const GROUPS={handle:'Carry handle',upper:'Upper stop',lower:'Lower stop',front:'Front cross-brace',rear:'Rear cross-brace',plates:'Weight plates',risers:'Riser blocks',heel:'Heel block',doublers:'Pivot doublers'};
+let HID={},C=[];
+try{HID=JSON.parse(localStorage.getItem('tibH3')||'{}');C=JSON.parse(localStorage.getItem('tibC3')||'[]');}catch(e){}
+const grp=n=>/^Handle/.test(n)?'handle':/^Upper stop/.test(n)?'upper':/^Lower stop/.test(n)?'lower':n==='Front cross-brace'?'front':n==='Rear cross-brace'?'rear':n==='Weight plate'?'plates':n==='Riser block'?'risers':n==='Heel block'?'heel':/^Pivot doubler/.test(n)?'doublers':null;
+let unit='in';
+const fmt=v=>unit==='in'?(+v.toFixed(2))+'"':(+(v*2.54).toFixed(1))+' cm';
+const sl={};
+const slHost=$('#sliders');
+DEF.forEach(g=>{const h=document.createElement('h2');h.textContent=g.g;slHost.appendChild(h);
+ g.items.forEach(i=>{const r=document.createElement('div');r.className='row';
+  r.innerHTML=`<div class="t"><span>${i.l}</span><b></b></div><input type="range" min="${i.min}" max="${i.max}" step="${i.step}">`;
+  const inp=r.querySelector('input'),b=r.querySelector('b');
+  inp.oninput=()=>{P[i.k]=+inp.value;changed();};
+  sl[i.k]={inp,b};slHost.appendChild(r);});});
+function syncSliders(){for(const k in sl){sl[k].inp.value=P[k];
+  sl[k].b.textContent=(k==='plateCount')?P[k]:(k==='maxAngle')?P[k]+'°':(k==='lift')?P[k]+'%':fmt(P[k]);}}
+function setP(k,v){const i=ITEM[k];v=Math.min(i.max,Math.max(i.min,Math.round(v/i.step)*i.step));P[k]=+v.toFixed(3);}
+
+// ---------- scene ----------
+const view=$('#view');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xe9e6e0);
+const cam=new THREE.PerspectiveCamera(40,1,1,800);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.shadowMap.enabled=true;view.prepend(ren.domElement);
+const lab=new CSS2DRenderer();lab.domElement.id='labels';view.appendChild(lab.domElement);
+const ctl=new OrbitControls(cam,ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x887766,.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(30,70,60);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60});sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x6b6b6b}));
+fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
+const grid=new THREE.GridHelper(400,400,0x888888,0x777777);grid.position.y=.01;grid.material.transparent=true;grid.material.opacity=.35;scene.add(grid);
+const machine=new THREE.Group(),dimG=new THREE.Group(),handG=new THREE.Group();scene.add(machine,dimG,handG);
+const MAT=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const mat={pine:MAT(0xd9b27a),oak:MAT(0xb07d45),ply:MAT(0xe8d3a8),rub:MAT(0x222222),steel:MAT(0x8a8f94),iron:MAT(0x2b2b2b),
+ plate:MAT(0x1f3a5f),hub:MAT(0x111111)};
+const ghost=new THREE.MeshStandardMaterial({color:0xcc8866,transparent:true,opacity:.5});
+let selName=null;
+function hi(m){const c=m.clone();c.emissive=new THREE.Color(0x884400);return c;}
+function reg(parent,mesh,name,desc){mesh.userData.name=name;mesh.userData.desc=desc;mesh.castShadow=mesh.receiveShadow=true;
+ if(name===selName)mesh.material=hi(mesh.material);parent.add(mesh);return mesh;}
+function box(parent,name,x0,x1,y0,y1,z0,z1,m,note){
+ const g=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);g.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+ return reg(parent,g,name,`${fmt(x1-x0)} long × ${fmt(y1-y0)} high × ${fmt(z1-z0)} wide${note?' – '+note:''}`);}
+function cyl(parent,name,r,h,x,y,z,m,axis,note){
+ const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,36),m);g.position.set(x,y,z);if(axis==='z')g.rotation.x=Math.PI/2;
+ return reg(parent,g,name,`dia ${fmt(2*r)}, length ${fmt(h)}${note?' – '+note:''}`);}
+
+let lever=null,calc={};
+function restAngle(){
+ const L=P.armFront,h=P.armH/2,pY=P.riser+P.pivotUp;
+ const f=t=>pY+L*Math.sin(t)-h*Math.cos(t)-P.stopH;
+ if(f(0)<0)return 0;
+ let a=-1.2,b=0;if(f(a)>0)return a;
+ for(let i=0;i<40;i++){const m=(a+b)/2;(f(m)>0)?b=m:a=m;}return (a+b)/2;}
+
+function build(){
+ machine.traverse(o=>{if(o.geometry)o.geometry.dispose();});machine.clear();dimG.clear();handG.clear();
+ const yb=P.riser,zc=P.baseW/2,W=P.baseW,gap=W-3,plateW=W-9,pY=yb+P.pivotUp,pX=P.pivotX;
+ const heelTop=Math.max(P.heelTop,yb+1);
+ // risers
+ if(!HID.risers)for(const x of[3,P.baseL-3])for(const z of[2.5,W-2.5])box(machine,'Riser block',x-1.75,x+1.75,0,yb,z-1.5,z+1.5,mat.pine,'2x4 stack');
+ // rails + braces
+ box(machine,'Rail (2x4 on edge)',0,P.baseL,yb,yb+3.5,0,1.5,mat.pine);box(machine,'Rail (2x4 on edge)',0,P.baseL,yb,yb+3.5,W-1.5,W,mat.pine);
+ if(!HID.rear)box(machine,'Rear cross-brace',0,1.5,yb,yb+3.5,1.5,W-1.5,mat.pine);
+ if(!HID.front)box(machine,'Front cross-brace',P.baseL-1.5,P.baseL,yb,yb+3.5,1.5,W-1.5,mat.pine);
+ // doublers
+ if(!HID.doublers){box(machine,'Pivot doubler (hardwood)',pX-3,pX+3,yb,yb+3.5,1.5,3,mat.oak,'glue + screw inside rail');
+ box(machine,'Pivot doubler (hardwood)',pX-3,pX+3,yb,yb+3.5,W-3,W-1.5,mat.oak,'glue + screw inside rail');}
+ // heel block
+ if(!HID.heel)box(machine,'Heel block',P.heelX,P.heelX+P.heelD,yb,heelTop,zc-plateW/2,zc+plateW/2,mat.pine,'stacked 2x6, grip tape on top');
+ // handle
+ const hy=P.handleY,hx=P.handleX;
+ if(!HID.handle){box(machine,'Handle upright',0,hx+1.25,yb,hy+1.25,1.5,3,mat.oak,'ripped 2x4');
+ box(machine,'Handle upright',0,hx+1.25,yb,hy+1.25,W-3,W-1.5,mat.oak,'ripped 2x4');
+ cyl(machine,'Handle dowel',.625,gap,hx,hy,zc,mat.oak,'z','hardwood dowel');}
+ // pivot rod
+ cyl(machine,'Pivot rod',.25,W+1,pX,pY,zc,mat.steel,'z','smooth steel rod, bushings in arms');
+ // upper stop
+ const ma=P.maxAngle*Math.PI/180,ux=pX+6,uy=pY+6*Math.sin(ma)+(P.armH/2)*Math.cos(ma)+.5;
+ if(!HID.upper){box(machine,'Upper stop post',ux-.75,ux+.75,yb+3.5,uy+.5,1.5,3,mat.pine);box(machine,'Upper stop post',ux-.75,ux+.75,yb+3.5,uy+.5,W-3,W-1.5,mat.pine);
+ cyl(machine,'Upper stop dowel',.5,gap,ux,uy,zc,mat.oak,'z','limits lift to the max angle');}
+ // lower stop
+ const tipX=pX+P.armFront;
+ if(P.stopH>0&&!HID.lower){box(machine,'Lower stop strip',tipX-2,tipX+1.5,0,P.stopH-.25>0?P.stopH-.25:P.stopH,1.5,W-1.5,mat.ply,'ply on floor, screw to a cross-piece between front risers');
+  if(P.stopH>.25)box(machine,'Lower stop rubber',tipX-2,tipX+1.5,P.stopH-.25,P.stopH,4,W-4,mat.rub,'1/4 in rubber');}
+ C.forEach(c=>box(machine,'Custom: '+c.name,c.x-c.sx/2,c.x+c.sx/2,c.y-c.sy/2,c.y+c.sy/2,c.z-c.sz/2,c.z+c.sz/2,mat.pine,'custom piece'));
+ // lever
+ lever=new THREE.Group();lever.position.set(pX,pY,zc);machine.add(lever);
+ const ah=P.armH/2;
+ box(lever,'Lever arm (hardwood)',-P.armTail,P.armFront,-ah,ah,-gap/2+1.5,-gap/2+3,mat.oak,'ripped 2x4');
+ box(lever,'Lever arm (hardwood)',-P.armTail,P.armFront,-ah,ah,gap/2-3,gap/2-1.5,mat.oak,'ripped 2x4');
+ box(lever,'Toe plate',-P.plateBack,P.plateFront,-.75,.75,-plateW/2,plateW/2,mat.ply,'2 layers 3/4 ply');
+ box(lever,'Toe plate grip tape',-P.plateBack,P.plateFront,.75,.85,-plateW/2,plateW/2,mat.rub);
+ const pd=P.pegDist,deckTop=ah+.75;
+ box(lever,'Peg deck',pd-3,pd+3,ah,deckTop,-plateW/2-1.5,plateW/2+1.5,mat.ply,'3/4 ply, bolted to arms');
+ cyl(lever,'Plate peg',1,5,pd,deckTop+2.5,0,mat.iron,'y','2 in pipe nipple on flange');
+ cyl(lever,'Peg flange',1.5,.5,pd,deckTop+.25,0,mat.iron,'y');
+ const R=P.plateDia/2;
+ for(let i=0;i<(HID.plates?0:P.plateCount);i++){const y=deckTop+.5+i*.9+.45;
+  cyl(lever,'Weight plate',R,.9,pd,y,0,mat.plate,'y','illustrative');
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.95,24),mat.hub);hub.position.set(pd,y,0);lever.add(hub);}
+ // feet ghosts
+ if($('#cFeet').checked)for(const z of[zc-plateW*.3,zc+plateW*.3]){
+  const fo=new THREE.Mesh(new THREE.BoxGeometry(3.5,1.5,4),ghost);fo.position.set(1.75,.75+.75,z-zc);lever.add(fo);
+  const rf=new THREE.Mesh(new THREE.BoxGeometry(8,1.5,4),ghost);rf.position.set(pX-4,heelTop+.75,z);machine.add(rf);
+  const sh=new THREE.Mesh(new THREE.BoxGeometry(3.5,7.5,3.5),ghost);sh.position.set(pX-6,heelTop+1.5+3.75,z);machine.add(sh);}
+ const th=(Math.abs(P.lift)/100);
+ const rest=restAngle(),top=ma;
+ lever.rotation.z=rest+(animating?animPhase():th)*(top-rest);
+ // ---- dimension lines
+ if($('#cDim').checked){
+  const dl=(a,b,txt,off)=>{const g=new THREE.BufferGeometry().setFromPoints([a,b]);
+   dimG.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:0xcc3333,depthTest:false})));
+   const d=document.createElement('div');d.className='dim';d.textContent=txt;const o=new CSS2DObject(d);o.position.copy(a.clone().add(b).multiplyScalar(.5));dimG.add(o);};
+  const zf=W+4;
+  dl(new THREE.Vector3(0,.2,zf),new THREE.Vector3(P.baseL,.2,zf),'base '+fmt(P.baseL));
+  dl(new THREE.Vector3(0,.2,zf+3),new THREE.Vector3(pX,.2,zf+3),'to pivot '+fmt(pX));
+  dl(new THREE.Vector3(pX,.2,zf+3),new THREE.Vector3(pX+pd,.2,zf+3),'lever '+fmt(pd));
+  dl(new THREE.Vector3(-3,0,zc),new THREE.Vector3(-3,heelTop,zc),'sole '+fmt(heelTop));
+  dl(new THREE.Vector3(-6,0,zc),new THREE.Vector3(-6,pY,zc),'pivot '+fmt(pY));
+ }
+ // ---- handles
+ const hz=W+1.5;
+ const H=(id,x,y,txt)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.9,16,12),new THREE.MeshBasicMaterial({color:0xff7700,depthTest:false}));
+  m.position.set(x,y,hz);m.renderOrder=10;m.userData.handle=id;m.userData.tip=txt;handG.add(m);};
+ H('pivot',pX,pY,'Pivot: drag (position and height)');
+ H('peg',pX+pd,pY+ah+.75+1.2,'Plate peg: drag along the lever');
+ H('front',P.baseL,yb+1.75,'Base front end: drag to lengthen');
+ if(!HID.heel)H('heel',P.heelX,heelTop,'Heel block: drag (position and height)');
+ if(!HID.handle)H('handle',hx,hy,'Handle: drag (position and height)');
+ // ---- readouts
+ compute(rest,heelTop,pY);
+}
+function compute(rest,heelTop,pY){
+ const pd=P.pegDist,R=P.plateDia/2,ah=P.armH/2,deckTop=ah+.75;
+ const ratio=pd/4,deg=rest*180/Math.PI;
+ const W=[],OK=[];
+ const farY=pY+(pd+R)*Math.sin(rest)+deckTop*Math.cos(rest);
+ if(P.plateCount>0&&farY<.5)W.push(`Plates hit the floor at the bottom of the stretch (far edge ${fmt(farY)} above floor). Raise the base, shorten the lever or use smaller plates.`);
+ if(P.plateCount>0&&pd-R<4.5)W.push(`Plate edge is only ${fmt(pd-R)} ahead of the pivot, so it can touch your toes (they end ~${fmt(3.5)} ahead). Move the peg forward or use smaller plates.`);
+ const cx=P.pivotX+pd,front=P.baseL-3+1.75;
+ if(P.plateCount>0&&cx>front-1)W.push(`Plate centre (${fmt(cx)} from rear) is past the front feet (${fmt(front)}): the machine can tip forward. Lengthen the base or move the peg back.`);
+ if(P.plateCount>0&&cx+R>P.baseL+1)OK.push(`Plates overhang the front by ${fmt(cx+R-P.baseL)} (fine if centre is over the feet).`);
+ const tipX=P.pivotX+P.armFront;
+ if(tipX>P.baseL-1.5)W.push('Arm tip runs into the front cross-brace: lengthen the base or shorten the arm.');
+ if(P.pegDist+3>P.armFront)W.push('Peg deck sticks out past the end of the arm.');
+ if(Math.abs(pY+.75-heelTop)>.6)W.push(`Toe plate top at level (${fmt(pY+.75)}) differs from heel block top (${fmt(heelTop)}): adjust pivot height or heel block.`);
+ else OK.push('Toe plate and heel block tops match.');
+ if(P.stopH>P.pivotUp+P.riser-ah)W.push('Lower stop is higher than the arm underside: arm cannot reach level.');
+ const kneeY=heelTop+P.legLen,rise=kneeY-P.seatH,thigh=17.5;
+ const slope=Math.asin(Math.max(-1,Math.min(1,rise/thigh)))*180/Math.PI;
+ const fit=rise>1.5?`Knees sit ${fmt(rise)} above your seat (thigh slopes up ${slope.toFixed(0)}°). Raise the seat about ${fmt(rise)} or lower the risers.`
+  :rise<-1.5?`Seat is ${fmt(-rise)} higher than your knees (thigh slopes down ${(-slope).toFixed(0)}°). Fine, or raise the machine.`:'Knees and seat are about level. Good fit.';
+ const cut=cutAll();
+ $('#info').innerHTML=`<h3>Readouts</h3>
+ <div>Lever ratio ≈ <b>${ratio.toFixed(1)}×</b> (plate lb × ratio = toe force)</div>
+ <div>Stretch angle at rest: <b>${deg.toFixed(1)}°</b> below level; lift up to <b>${P.maxAngle}°</b></div>
+ <div>Sole height ${fmt(heelTop)}, pivot height ${fmt(pY)}, rod ${fmt(P.baseW+1)}</div>
+ <div>Plate span ${fmt(cx-R)} to ${fmt(cx+R)} from rear</div>
+ <h3>Fit (seat ${fmt(P.seatH)})</h3><div class="${rise>1.5?'warn':'ok'}">${fit}</div>
+ <h3>Checks</h3>${W.map(t=>`<div class="warn">⚠ ${t}</div>`).join('')}${OK.map(t=>`<div class="ok">✓ ${t}</div>`).join('')}${W.length?'':'<div class="ok">✓ No conflicts found.</div>'}
+ <h3>Cut list</h3><table><tr><th>Qty</th><th>Part</th><th>Size</th></tr>${cut.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`;
+}
+function cutList(){const W=P.baseW,gap=W-3,plateW=W-9;
+ return [
+ [2,'Rail, 2x4',fmt(P.baseL)],[2,'Cross-brace, 2x4',fmt(gap)],[4,'Riser block, 2x4 stack',`${fmt(P.riser)} tall`],
+ [2,'Pivot doubler, hardwood 2x4',fmt(6)],[2,'Lever arm, hardwood 2x4 ripped to '+fmt(P.armH)+' tall',fmt(P.armTail+P.armFront)],
+ [2,'Heel block layer, 2x6',`${fmt(plateW)} long (stack to ${fmt(Math.max(P.heelTop,P.riser+1)-P.riser)})`],
+ [2,'Toe plate layer, 3/4" ply',`${fmt(plateW)} × ${fmt(P.plateBack+P.plateFront)}`],
+ [1,'Peg deck, 3/4" ply',`${fmt(plateW+3)} × ${fmt(6)}`],
+ [1,'Pivot rod, 1/2" steel',fmt(W+1)],
+ [2,'Handle upright, ripped 2x4',fmt(P.handleY+1.25-P.riser)],[1,'Handle dowel, 1-1/4"',fmt(gap)],
+ [2,'Upper stop post','see 3D'],[1,'Upper stop dowel, 1"',fmt(gap)],
+ [1,'Lower stop strip, ply + rubber',`${fmt(3.5)} × ${fmt(W-3)} × ${fmt(P.stopH)}`]];}
+
+function cutAll(){return cutList().filter(r=>!(HID.handle&&/Handle/.test(r[1]))&&!(HID.upper&&/Upper stop/.test(r[1]))&&!(HID.lower&&/Lower stop/.test(r[1]))&&!(HID.risers&&/Riser/.test(r[1])))
+ .concat(C.map(c=>[1,'Custom: '+c.name,`${fmt(c.sx)} × ${fmt(c.sy)} × ${fmt(c.sz)}`]));}
+// ---------- interaction ----------
+let animating=true,animT=0;
+const animPhase=()=>Math.sin(animT)*.5+.5;
+$('#cAnim').onchange=e=>{animating=e.target.checked;build();};
+$('#cDim').onchange=build;$('#cFeet').onchange=build;
+function changed(){syncSliders();build();try{localStorage.setItem('tibP3',JSON.stringify(P));localStorage.setItem('tibH3',JSON.stringify(HID));localStorage.setItem('tibC3',JSON.stringify(C));}catch(e){}}
+function renderParts(){const h=$('#parts');h.innerHTML='';for(const k in GROUPS){const l=document.createElement('label');l.style.cssText='display:inline-block;width:48%;margin:2px 0';
+ l.innerHTML=`<input type="checkbox" ${HID[k]?'':'checked'}> ${GROUPS[k]}`;l.querySelector('input').onchange=e=>{HID[k]=!e.target.checked;changed();};h.appendChild(l);}}
+function renderCustom(){const h=$('#custom');h.innerHTML=C.length?'':'<div style="color:#776">None yet. Positions are the piece centre: x from rear, y height, z across.</div>';
+ C.forEach((c,i)=>{const d=document.createElement('div');d.style.cssText='border:1px solid #ddd;border-radius:6px;padding:4px;margin:4px 0';
+  const f=[['x','x'],['y','y'],['z','z'],['sx','length'],['sy','height'],['sz','width']];
+  d.innerHTML=`<div style="display:flex;gap:4px"><input class="nm" value="${c.name}" style="flex:1"><button class="del">✕</button></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:3px">`+
+   f.map(([k,l])=>`<label style="font-size:11px">${l}<input type="number" step=".25" data-k="${k}" value="${c[k]}" style="width:100%"></label>`).join('')+'</div>';
+  d.querySelector('.nm').oninput=e=>{c.name=e.target.value||'piece';changed();};
+  d.querySelectorAll('[data-k]').forEach(n=>n.oninput=e=>{c[n.dataset.k]=+e.target.value||0;changed();});
+  d.querySelector('.del').onclick=()=>{C.splice(i,1);renderCustom();changed();};h.appendChild(d);});}
+$('#addC').onclick=()=>{C.push({name:'Piece '+(C.length+1),x:P.baseL/2,y:P.riser+8,z:P.baseW/2,sx:10,sy:1.5,sz:3.5});renderCustom();changed();};
+$('#unit').onclick=e=>{unit=unit==='in'?'cm':'in';e.target.textContent='Units: '+(unit==='in'?'inches':'cm');changed();};
+$('#reset').onclick=()=>{DEF.forEach(g=>g.items.forEach(i=>P[i.k]=i.def));HID={};C=[];renderParts();renderCustom();changed();};
+$('#copyS').onclick=()=>navigator.clipboard.writeText(JSON.stringify(P,null,1)).catch(()=>{});
+$('#copyC').onclick=()=>navigator.clipboard.writeText(cutAll().map(r=>r.join(' | ')).join('\n')).catch(()=>{});
+function setView(v){const L=P.baseL,W=P.baseW,cx=L/2,cy=5,cz=W/2;ctl.target.set(cx,cy,cz);
+ const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+ const needH=s=>s/2/Math.tan(hf/2),needV=s=>s/2/Math.tan(vf/2);
+ const dSide=Math.max(needH(L+16),needV(34)),dTop=Math.max(needH(L+16),needV(W+16)),dFront=Math.max(needH(W+16),needV(34));
+ const d3=(Math.hypot(L,W)/2+10)/Math.tan(Math.min(vf,hf)/2);
+ const pos={'3d':[cx+d3*.55,cy+d3*.45,cz+d3*.7],side:[cx,cy+1,cz+dSide],top:[cx,dTop,cz+.01],front:[cx+dFront,cy+1,cz]}[v];
+ cam.position.set(...pos);ctl.update();}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+function resize(){const w=view.clientWidth,h=view.clientHeight;cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h);lab.setSize(w,h);}
+addEventListener('resize',resize);
+
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(e){const r=ren.domElement.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,cam);}
+let drag=null;
+ren.domElement.addEventListener('pointerdown',e=>{pick(e);
+ const h=ray.intersectObjects(handG.children)[0];
+ if(h){const id=h.object.userData.handle;const n=new THREE.Vector3();cam.getWorldDirection(n);
+  drag={id,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(n.negate(),h.object.position.clone()),moved:false};ctl.enabled=false;ren.domElement.setPointerCapture(e.pointerId);return;}
+ drag={click:true,x:e.clientX,y:e.clientY};});
+ren.domElement.addEventListener('pointermove',e=>{pick(e);
+ if(drag&&drag.id){const p=new THREE.Vector3();if(!ray.ray.intersectPlane(drag.plane,p))return;drag.moved=true;
+  const id=drag.id;
+  if(id==='pivot'){setP('pivotX',p.x);setP('pivotUp',p.y-P.riser);}
+  else if(id==='peg')setP('pegDist',p.x-P.pivotX);
+  else if(id==='front')setP('baseL',p.x);
+  else if(id==='heel'){setP('heelX',p.x);setP('heelTop',p.y);}
+  else if(id==='handle'){setP('handleX',p.x);setP('handleY',p.y);}
+  changed();return;}
+ const h=ray.intersectObjects(handG.children)[0],t=$('#tip');
+ if(h){t.style.display='block';t.textContent=h.object.userData.tip;t.style.left=e.clientX+12+'px';t.style.top=e.clientY+12+'px';ren.domElement.style.cursor='grab';}
+ else{t.style.display='none';ren.domElement.style.cursor='';}});
+addEventListener('pointerup',e=>{
+ if(drag&&drag.click&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4){pick(e);
+  const h=ray.intersectObjects(machine.children,true)[0];
+  selName=h?h.object.userData.name||null:null;
+  const g=selName&&grp(selName),isC=selName&&selName.startsWith('Custom: ');
+  $('#sel').innerHTML=h&&selName?`<b>${selName}</b><br>${h.object.userData.desc||''}${g?'<br><button id="hideB">Delete / hide this part</button>':''}${isC?'<br><button id="hideB">Delete this piece</button>':''}`:'Click a part to inspect it';
+  const hb=$('#hideB');if(hb)hb.onclick=()=>{if(g)HID[g]=true;else{C=C.filter(c=>'Custom: '+c.name!==selName);renderCustom();}selName=null;$('#sel').textContent='Click a part to inspect it';renderParts();changed();};
+  build();}
+ if(drag&&drag.id){ctl.enabled=true;}drag=null;});
+
+renderParts();renderCustom();syncSliders();resize();setView('3d');build();
+let last=performance.now();
+(function loop(now){requestAnimationFrame(loop);
+ if(animating&&lever){animT+=(now-last)/1000*1.4;
+  const rest=restAngle(),top=P.maxAngle*Math.PI/180;lever.rotation.z=rest+animPhase()*(top-rest);}
+ last=now;ren.render(scene,cam);lab.render(scene,cam);})(last);
+</script></body></html>

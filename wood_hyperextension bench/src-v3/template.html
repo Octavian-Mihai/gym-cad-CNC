@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fold-flat 2x4 Hyperextension Bench v3 (3D)</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#222}
+h1{margin-bottom:0}h2{margin-top:32px;border-bottom:2px solid #ddd;padding-bottom:4px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #ccc;padding:4px 10px;text-align:left}th{background:#f3f3f3}
+.btns button{font:inherit;padding:6px 14px;margin-right:6px;cursor:pointer;border:1px solid #888;background:#fff;border-radius:4px}
+.btns button.on{background:#222;color:#fff}
+#view{position:relative;width:100%;height:620px;border:1px solid #ccd;margin-top:8px;border-radius:6px;overflow:hidden}
+#view canvas{display:block}#ov{position:absolute;left:0;top:0;pointer-events:none}
+label{margin-left:10px}.note{background:#fff7e0;border-left:4px solid #e0a800;padding:8px 12px;margin:12px 0}
+</style></head><body>
+<h1>Fold-flat 2x4 Hyperextension Bench &mdash; v3, 3D</h1>
+<p>Flat for storage, 45&deg; and 60&deg;. Press a button and the bench folds to that setting. <b>New in v3:</b> the prop is hinged to the <i>base rail</i>, and the angle holes are in the <i>ramp rail</i>. Layers centre-outward are ramp rail | prop | base rail, so the prop needs no spacer block: only a small disc spacer at the rear pivot.</p>
+<div class="btns" id="btns"></div>
+<div id="view"><canvas id="ov"></canvas></div>
+<p id="info"></p>
+<p style="margin:6px 0"><b>Foot blocks:</b> <select id="fb"><option>0</option><option>1</option><option>2</option><option>3</option></select> layers
+<label><input type="checkbox" id="wg"> add wedge</label></p>
+<p id="fbinfo" style="margin:0 0 8px"></p>
+<p style="color:#666;margin-top:0">Drag to orbit, right-drag to pan, wheel to zoom.
+<label><input type="checkbox" id="lb" checked> labels</label>
+<label><input type="checkbox" id="hw" checked> bolts</label>
+<label><input type="checkbox" id="pads" checked> pads</label></p>
+
+<h2>Holes</h2>
+<table><tr><th>Part</th><th>Holes (along centreline, 1&frac34;&Prime; from edge)</th></tr>
+<tr><td>Base rail, 54&Prime;</td><td>Rear pivot 2&Prime; from rear end &middot; prop pivot 16&Prime; &middot; stow hole 46&Prime;</td></tr>
+<tr><td>Ramp rail, 54&Prime;</td><td>Rear pivot 2&frac12;&Prime; from rear end &middot; angle holes: 60&deg; at 36.9&Prime; &middot; 45&deg; at 40.7&Prime; &middot; flat at 46.5&Prime; (all from the rear end)</td></tr>
+<tr><td>Prop, 34&Prime;</td><td>Pivot hole 2&Prime; from the bottom end &middot; angle-bolt hole 30&Prime; above it (2&Prime; from the top end). Both ends rounded.</td></tr></table>
+<p>Bolts: rear pivot 5/8&Prime; &times; 6&Prime; (ramp rail, spacer disc, base rail). Prop pivot: 5/8&Prime; &times; 4&Prime; hex bolt from the base rail's outside into a flush 5/8&Prime; T-nut set in the prop's inner face (a nut sticking out would hit the ramp rail when folded flat). Angle bolt: 5/8&Prime; &times; 6&Prime; through the ramp rail and prop; when stowed flat it also goes through the base rail's stow hole.</p>
+<h2>Cut list (6 &times; 8-ft 2x4)</h2>
+<table><tr><th>Qty</th><th>Part</th><th>Length</th></tr>
+<tr><td>2</td><td>Ramp rail</td><td>54&Prime;</td></tr><tr><td>2</td><td>Base rail</td><td>54&Prime;</td></tr>
+<tr><td>2</td><td>Prop</td><td>34&Prime;</td></tr><tr><td>2</td><td>Feet</td><td>30&Prime;</td></tr>
+<tr><td>5</td><td>Crossbars (2 hip pad, 2 foot carriage, 1 calf pad)</td><td>22&Prime;</td></tr>
+<tr><td>2</td><td>Calf uprights</td><td>16&Prime;</td></tr><tr><td>2</td><td>Pivot spacers: 3&frac12;&Prime; discs (or squares) of 2x4, 1&frac12;&Prime; thick</td><td>3&frac12;&Prime;</td></tr>
+<tr><td>6</td><td>Foot blocks: 2x6 offcuts, 5&frac12;&Prime; tall, 7&Prime; wide, 1&frac12;&Prime; thick (2 per layer, 3 layers)</td><td>7&Prime;</td></tr>
+<tr><td>2</td><td>Optional wedges, 1&frac12;&Prime; at the bottom tapering to 0 over 5&frac12;&Prime;</td><td>7&Prime;</td></tr></table>
+<p>Foot blocks and wedges are held by a 5/8&Prime; &times; 8&Prime; carriage bolt per foot, through the foot board, with a washer and wing nut on the front. Add two 3&Prime; screws per layer so a stack can't spin.</p>
+<div class="note">Stored height is about 9&Prime; with the foot board and calf uprights removed, about 19&Prime; with them on. Joints for the calf pad and foot board are still schematic; not engineer-checked.</div>
+<script>/*BUNDLE*/</script>
+</body></html>
