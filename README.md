@@ -107,7 +107,7 @@ V-handle with five grip angles from 40 to 120 degrees, changed by moving one bol
 
 ### TTT Simulator Bar
 
-<a href="ttt_simulator_bar/"><img src="ttt_simulator_bar/laseo_ttt_bar_flat_preview.png" alt="TTT Simulator Bar" width="640"></a>
+<a href="ttt_simulator_bar/"><img src="ttt_simulator_bar/render_3d.png" alt="TTT Simulator Bar" width="640"></a>
 
 One-piece triceps bar cut flat from 1/4 in steel and folded with four bends.
 
@@ -115,7 +115,7 @@ One-piece triceps bar cut flat from 1/4 in steel and folded with four bends.
 
 ### Close-Grip Cable Attachment
 
-<a href="close_grip_v2/"><img src="close_grip_v2/close_grip_v5_vs_original.png" alt="Close-Grip Cable Attachment" width="640"></a>
+<a href="close_grip_v2/"><img src="close_grip_v2/render_3d.png" alt="Close-Grip Cable Attachment" width="640"></a>
 
 One-piece 3/16 in close-grip handle, reworked so every bend is properly supported.
 
@@ -183,7 +183,7 @@ Dimensioned model of the 2023 Corolla screen, the reference shape for a phone ho
 
 ### Final Files
 
-<a href="final%20files/"><img src="ttt_simulator_bar/laseo_ttt_bar_flat_preview.png" alt="Final Files" width="640"></a>
+<a href="final%20files/"><img src="ttt_simulator_bar/render_3d.png" alt="Final Files" width="640"></a>
 
 3D source DXF of the TTT simulator bar.
 
@@ -201,6 +201,7 @@ Placeholder for a future project.
 
 - `rack_layout_v1.html`, `rack_layout_v2.html`: 3D rack layout viewer and editor, open in a browser
 - `close_grip_cable_attachment_flat.dxf`: original flat pattern behind the close-grip attachment
+- `render_folded_parts.py`: folds the TTT bar and close-grip flat patterns and renders them in 3D
 - `GUIDE.html`: earlier visual guide covering some of the projects
 
 ## Notes
